@@ -61,7 +61,7 @@ function gridIndices() {
 }
 
 async function chartWall() {
-  document.title = 'Charts — StockLab';
+  document.title = 'Charts — EquityLab';
   const me = nav, qs = new URLSearchParams(location.search);
   if (qs.get('list') && G_LISTS.some(l => l[0] === qs.get('list'))) { GO.list = qs.get('list'); if (qs.get('sec')) GO.sec = qs.get('sec'); if (qs.get('codes')) GO.codes = qs.get('codes'); history.replaceState(null, '', '/?view=charts'); }
   if (!SCR) $('#main').innerHTML = '<div class="empty">Loading…</div>';

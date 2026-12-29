@@ -1,4 +1,4 @@
-/* StockLab screen. Plain JS, no build step. URL: /?code=7203#sd  (tabs: ov, tech, val, sd, fin, disc) · /?view=screen */
+/* EquityLab screen. Plain JS, no build step. URL: /?code=7203#sd  (tabs: ov, tech, val, sd, fin, disc) · /?view=screen */
 'use strict';
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -109,7 +109,7 @@ function win() {                                        // first index of the se
 const cut = a => a.slice(win());
 function render() {
   const d = D, m = d.meta, k = d.kpi, sd = d.sd, c = C();
-  document.title = `${d.code} ${m.name} — StockLab`;
+  document.title = `${d.code} ${m.name} — EquityLab`;
   const flags = sd.flags.now.map(f => `<span class="warn" title="${esc(f.detail)}">${esc(f.kind)}${f.since ? ' since ' + f.since : ''}</span>`).join('');
   const newest = [sd.last.margin, sd.last.jsf].filter(Boolean).sort().pop();
   const note = newest && newest > d.px.last ? `<div class="note">Prices end on <b>${d.px.last}</b> (${esc(d.px.src)}). Supply-and-demand data continues to ${newest}; price-based figures (market cap, valuation, returns) are as of ${k.date}.</div>` : '';
@@ -470,7 +470,7 @@ function screenCsv() {
   const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' })); a.download = `stocklab_screen_${SCR.asof}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function screener() {
-  document.title = 'Screener — StockLab';
+  document.title = 'Screener — EquityLab';
   if (!SCR) $('#main').innerHTML = '<div class="empty">Building the screener table… the first time after new data takes about ten seconds.</div>';
   const me = nav;
   let t;

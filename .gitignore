@@ -5,3 +5,7 @@ __pycache__/
 *.pyc
 bloomberg/probe_result.json
 .env
+basket/data/
+basket/cache/
+basket/out/
+basket/baskets/

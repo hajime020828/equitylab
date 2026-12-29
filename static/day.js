@@ -37,7 +37,7 @@ async function dyCopy(text) {
 }
 
 async function dayPage(keep) {
-  document.title = 'Day — StockLab';
+  document.title = 'Day — EquityLab';
   const me = nav;
   if (!DY || !keep) { if (!$('#dy')) $('#main').innerHTML = '<div class="empty">Reading the day… the first time takes about ten seconds.</div>'; }
   try { const r = await api(`/api/day?uni=${UNI}${dyDate ? '&date=' + dyDate : ''}`); if (me !== nav) return; DY = r; dyDate = r.date; }

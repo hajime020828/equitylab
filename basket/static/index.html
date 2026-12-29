@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#13161c">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="BasketLab">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
+<title>Baskets — EquityLab</title>
+<link rel="stylesheet" href="style.css">
+<script>try { document.documentElement.dataset.theme = localStorage.getItem('bl.theme') || 'dark'; } catch (e) {}</script>
+</head>
+<body>
+<div id="app">
+  <header>
+    <a class="logo" href="/" title="Market, Day, Screener, Factors, Charts" style="text-decoration:none;color:inherit"><i></i>EquityLab</a><span style="margin:0 10px 0 2px;opacity:.6">Baskets</span><a href="/" style="font-size:12px;margin-right:10px">‹ Market</a>
+    <input id="bname" type="text" placeholder="Basket name" spellcheck="false">
+    <div class="hact">
+    <button class="btn" id="btnLoad" title="Open the basket library: open, rename, duplicate, delete, version history">Library</button>
+    <button class="btn" id="btnSave">Save</button>
+    <button class="btn" id="btnCsv" title="Order CSV (code,side,shares…)">Export CSV</button>
+    <button class="btn" id="btnReport" title="Open a print / PDF report in a new tab">Report</button>
+    <button class="btn" id="btnCopy" title="Copy code, side and shares as tab-separated text (for pasting into Excel)">Copy</button>
+    <button class="btn" id="btnReb" title="Trade list from the basket you hold now (a saved basket) to the basket in the editor. Click again to go back">Rebalance</button>
+    </div>
+    <div class="menu" id="loadMenu"></div>
+    <div class="sp"></div>
+    <div class="asof" id="asof"></div>
+    <button class="btn ghost" id="btnTheme" title="Toggle light / dark">◐</button>
+  </header>
+
+  <aside>
+    <div class="atabs">
+      <button data-a="list" class="on">Baskets</button>
+      <button data-a="edit">Editor</button>
+      <button data-a="build">Builder</button>
+    </div>
+
+    <div class="apane on" id="pane-list">
+      <div class="arow">
+        <input id="railQ" type="text" placeholder="Search baskets" spellcheck="false" style="flex:1">
+        <div class="seg" id="railSort" title="Order of the list. 1M and 1Y are excess returns vs TOPIX">
+          <button data-v="name" class="on">Name</button><button data-v="x1m">1M</button><button data-v="x1y">1Y</button><button data-v="beta">β</button>
+        </div>
+      </div>
+      <div class="railh"><span>Basket</span><span title="Excess return vs TOPIX over one month, pt. The line is the cumulative excess over one year">1M excess vs TOPIX</span></div>
+      <div id="rail" tabindex="0"></div>
+      <div class="efoot"><span id="railCount"></span><div class="sp"></div><button class="btn ghost" id="railNew" title="Start an empty basket in the editor">New</button><button class="btn ghost" id="railLib" title="Rename, duplicate, delete, version history">Manage</button></div>
+    </div>
+
+    <div class="apane" id="pane-edit">
+      <div class="arow">
+        <span class="lbl">Unit</span>
+        <div class="seg" id="unitSeg">
+          <button data-v="shares">Shares</button><button data-v="weight">Weight</button><button data-v="jpy">Notional (¥mn)</button>
+        </div>
+      </div>
+      <div class="arow" id="watRow">
+        <span class="lbl" title="The date on which the weights (or yen amounts) hold. Latest: today's weights, as if those shares had been held all along. Period start: the weights on the first day of the Period window. Date: the weights on that day, saved with the basket — the day it was built. The shares are fixed at that day's closes and held; on the chart, the part before the date is a look-back and the part after it is what the basket did">Weights as of</span>
+        <div class="seg" id="watSeg"><button data-v="latest">Latest</button><button data-v="start">Period start</button><button data-v="date">Date</button></div>
+        <input type="date" id="watDate" title="The day the weights hold on. Saved with the basket" style="display:none">
+      </div>
+      <div class="arow" id="notionalRow">
+        <span class="lbl">Notional</span>
+        <input id="notional" type="number" class="num" style="width:110px" step="100" min="0"> <span class="lbl">¥mn</span>
+        <div class="sp"></div>
+        <button class="btn ghost" id="btnToShares" title="Convert the current basket to shares in round lots of 100">→ To shares</button>
+      </div>
+      <div class="search">
+        <input id="q" type="text" placeholder="Add stock (code / name)  —  or paste from Excel" spellcheck="false" autocomplete="off">
+        <div id="sugg"></div>
+      </div>
+      <div class="ehead"><span>Code</span><span>Name</span><span class="num" id="vhead">Shares</span><span></span></div>
+      <div id="erows"></div>
+      <div class="optp" id="optPanel">
+        <span class="lbl" title="Cap on each name's weight, % of gross">Max wt %</span><input id="optMax" type="number" class="num" placeholder="none" min="0" step="0.5">
+        <span class="lbl" title="Cap on each name's position as % of its 20-day ADV, at the current gross notional">Max %ADV</span><input id="optAdv" type="number" class="num" placeholder="none" min="0" step="1">
+        <span class="lbl" title="Limit on one-way turnover from the current weights, % of gross. If the optimum needs more, the result stops part of the way there">Max turnover %</span><input id="optTo" type="number" class="num" placeholder="none" min="0" step="1">
+        <label class="lbl" title="Long-short: net beta 0. Long-only: beta 1. Uses each stock's 120-day beta vs TOPIX"><input type="checkbox" id="optBeta"> Beta-neutral</label>
+        <label class="lbl" title="Net weight of every sector held = net exposure × benchmark sector weight. For a dollar-neutral long-short book, longs and shorts cancel inside each sector"><input type="checkbox" id="optSec"> Sector-neutral</label>
+        <label class="lbl" title="Remove the active tilt on every style of the factor model (long-short: exposure 0; long-only: benchmark exposure), as far as these names allow. Click a style below to keep its tilt. Takes a few seconds"><input type="checkbox" id="optSty"> Style-neutral</label>
+        <div id="optKeep" style="display:none;flex-basis:100%"></div>
+        <button class="btn" id="optTe" title="Re-weight to minimise tracking error vs the selected benchmark. Sides are never crossed and each leg keeps its size (in-sample, last 250 days)">Min TE</button>
+        <button class="btn" id="optVol" title="Re-weight to minimise volatility. Sides are never crossed and each leg keeps its size (in-sample, last 250 days)">Min vol</button>
+      </div>
+      <div class="optres" id="optRes"></div>
+      <div class="efoot"><span id="ecount"></span><div class="sp"></div><button class="btn ghost" id="btnOpt" title="Re-weight the current names">Optimize</button><button class="btn ghost" id="btnClear">Clear all</button></div>
+    </div>
+
+    <div class="apane" id="pane-build">
+      <div id="bpane">
+        <div class="bsec"><h4>Universe</h4>
+          <div class="grid2">
+            <label class="f">Index / market<select id="b_univ">
+              <option value="topix">TOPIX</option><option value="t100">TOPIX100 (Core30+Large70)</option>
+              <option value="core30">Core30</option><option value="large70">Large70</option><option value="mid400">Mid400</option>
+              <option value="t500">TOPIX500</option><option value="small">TOPIX Small</option>
+              <option value="prime">Prime</option><option value="standard">Standard</option><option value="growth">Growth</option>
+              <option value="all">All stocks</option></select></label>
+            <label class="f">Exclude codes<input id="b_excl" type="text" placeholder="e.g. 7203,9984" spellcheck="false"></label>
+          </div>
+        </div>
+        <div class="bsec"><h4>Sector <span style="font-weight:400;letter-spacing:0">(none selected = all)</span></h4><div id="bsectors"></div></div>
+        <div class="bsec"><h4>Filters</h4><div id="branges"></div></div>
+        <div class="bsec"><h4>Ranking</h4>
+          <div class="grid2">
+            <label class="f">Sort by<select id="b_sort"></select></label>
+            <label class="f">Order / top N<div style="display:flex;gap:6px"><select id="b_dir" style="flex:1"><option value="-1">High to low</option><option value="1">Low to high</option></select><input id="b_top" type="number" class="num" style="width:64px" placeholder="All" min="1"></div></label>
+          </div>
+        </div>
+        <div class="bsec"><h4>Weighting</h4>
+          <div class="grid2">
+            <label class="f">Method<select id="b_wt">
+              <option value="equal">Equal weight</option><option value="mcap">Cap-weighted</option><option value="topix">TOPIX-weight proportional</option>
+              <option value="invvol">Inverse vol</option><option value="adv">ADV-weighted (liquidity)</option></select></label>
+            <label class="f">Notional (¥mn)<input id="b_notional" type="number" class="num" step="100" min="1"></label>
+            <label class="f">Max weight per name (%)<input id="b_maxw" type="number" class="num" placeholder="None" min="0" step="0.5"></label>
+            <label class="f">Max %ADV (vs 20d ADV)<input id="b_maxadv" type="number" class="num" placeholder="None" min="0" step="1"></label>
+          </div>
+          <label style="display:flex;align-items:center;gap:6px;margin-top:8px;color:var(--text2)"><input type="checkbox" id="b_lot" checked> Round to lots of 100 and output shares</label>
+        </div>
+      </div>
+      <div class="bres"><div class="cnt"><b id="b_cnt">0</b> names <span id="b_note"></span></div>
+        <button class="btn ghost" id="b_reset">Reset</button><button class="btn pri" id="b_apply">Apply to basket</button></div>
+    </div>
+  </aside>
+
+  <main>
+    <div id="desc"></div>
+    <div id="legbar"></div>
+    <div id="kpis"></div>
+    <div class="tools">
+      <div class="tabs" id="tabs">
+        <button data-t="ov" class="on">Overview</button><button data-t="hold">Holdings</button><button data-t="exp">Exposure</button>
+        <button data-t="liq">Liquidity &amp; cost</button><button data-t="risk">Risk</button><button data-t="perf">Performance</button><button data-t="mkt" title="Not about this basket: how each factor has paid lately, and how the stored baskets relate to each other">Market</button><button data-t="idea" title="Not about this basket: candidate baskets by theme, factor, event and macro view, each with its reason and its record">Ideas</button>
+      </div>
+      <div class="sp"></div>
+      <div class="opts">
+      <div class="opt"><span class="lbl">Bench</span><select id="benchSel" title="Benchmark" style="height:26px;max-width:210px"></select></div>
+      <div class="opt"><span class="lbl">Period</span><div class="seg" id="periodSeg"><button data-v="21">1M</button><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252">1Y</button><button data-v="0">All</button></div><span class="lbl">from</span><input type="date" id="fromDate" title="Start date of the performance window. The end is always the latest data date. Pick a Period button to go back to a rolling window"><span class="lbl">to</span><input type="date" id="toDate" title="End date of the performance window. Empty = the latest data date. Only the performance figures stop here: holdings, risk and liquidity stay as of the latest date"></div>
+      <div class="opt"><span class="lbl">Participation</span><div class="seg" id="partSeg"><button data-v="0.05">5%</button><button data-v="0.1">10%</button><button data-v="0.2">20%</button><button data-v="0.3">30%</button></div></div>
+      </div>
+    </div>
+    <div id="warn"></div>
+    <div id="views">
+      <section class="view on" id="v-ov"></section>
+      <section class="view" id="v-hold"></section>
+      <section class="view" id="v-exp"></section>
+      <section class="view" id="v-liq"></section>
+      <section class="view" id="v-risk"></section>
+      <section class="view" id="v-perf"></section>
+      <section class="view" id="v-reb"></section>
+      <section class="view" id="v-mkt"></section>
+      <section class="view" id="v-idea"></section>
+    </div>
+  </main>
+
+  <footer><span id="st1"></span><span id="st2"></span><div class="sp"></div><span id="st3"></span></footer>
+  <nav id="mnav"><button data-m="list">Baskets</button><button data-m="main">Analysis</button><button data-m="edit">Editor</button><button data-m="build">Builder</button></nav>
+</div>
+<div class="ovl" id="lib">
+  <div class="dlg">
+    <div class="dh">
+      <b>Basket library</b>
+      <input id="libQ" type="text" placeholder="Search name or note" spellcheck="false">
+      <div class="seg" id="libTab"><button data-v="live" class="on">Saved</button><button data-v="bbg">BloombergDB</button><button data-v="trash">Trash</button></div>
+      <div class="sp"></div>
+      <button class="btn ghost" id="libClose" title="Close (Esc)">✕</button>
+    </div>
+    <div class="db" id="libBody"></div>
+    <div class="df" id="libFoot"></div>
+  </div>
+</div>
+<div class="ovl" id="grp">
+  <div class="dlg">
+    <div class="dh"><b id="grpTitle"></b><span class="dim" id="grpSub"></span><div class="sp"></div><button class="btn ghost" id="grpClose" title="Close (Esc)">✕</button></div>
+    <div class="db" id="grpBody"></div>
+    <div class="df" id="grpFoot"></div>
+  </div>
+</div>
+<div id="stk">
+  <div class="sh"><div id="stkTitle"></div><div class="sp"></div>
+    <button class="btn ghost" id="stkPrev" title="Previous name (←)">‹</button><button class="btn ghost" id="stkNext" title="Next name (→)">›</button><button class="btn ghost" id="stkClose" title="Close (Esc)">✕</button></div>
+  <div class="sb" id="stkBody"></div>
+</div>
+<div class="toast" id="toast"></div>
+<script src="charts.js"></script>
+<script src="ideas.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

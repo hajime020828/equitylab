@@ -1,4 +1,12 @@
-# StockLab
+# EquityLab
+
+One server for the market, single stocks, factors, charts and baskets (the former EquityLab and BasketLab).
+`python server.py` → http://127.0.0.1:8791/ ; the basket side is the `basket\` package, served under `/basket/`
+(its own README: `basket\README.md`; its library is `basket\data\basketlab.db`, not in the repository).
+Still double between the two sides, to be removed in turn: the chart code (`static\charts.js` and
+`basket\static\charts.js`), the market page (`market.py` and `basket\market.py`), the factor definitions
+(`factors.py` ranks, `basket\factor.py` model exposures) and the price panel (each side loads its own).
+
 
 Single-stock analysis and a market screener for Japanese equities: price and technical indicators, valuation against
 its own history and against peers, supply and demand (short positions, margin balances, JSF loan trading,
@@ -102,7 +110,7 @@ The files are for personal use: JPX and JSF do not permit redistribution, so do 
 
 ## Running on BloombergDB alone (the office)
 
-When the J-Quants archive is not on the machine, StockLab takes the universe, prices, TOPIX and financials from
+When the J-Quants archive is not on the machine, EquityLab takes the universe, prices, TOPIX and financials from
 BloombergDB instead. Nothing is installed and nothing is edited: copy the folder and start it.
 
 | Setting (environment variable) | Default | Meaning |
@@ -115,7 +123,7 @@ Only public functions are called, and only ones listed in BasketLab's data contr
 (`C:\BasketLab\docs\DATA_CONTRACT.md`, section 4), with the units stated there: `get_universe`, `get_prices`,
 `scan_panel` (close, turnover), `get_series` (`TPX Index`), `get_point` (`CUR_MKT_CAP`, `EQY_DVD_YLD_IND`),
 `get_fundamentals`, `get_estimates` (`1BF`), `get_events` (earnings, dividend), `status`, `config.data_root`.
-A database that passes `python tools\check_contract.py` in BasketLab serves StockLab. Check with
+A database that passes `python tools\check_contract.py` in BasketLab serves EquityLab. Check with
 `python tests\smoke.py` (the last two lines) or start the server: the first line it prints names the source.
 
 What differs from the archive:

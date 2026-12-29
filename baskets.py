@@ -3,8 +3,8 @@ r"""Baskets as lists of holdings and as price lines.
   listing()            → [dict(id, name, source, n, long, short, positions=[dict(code, w)])]   w sums to 1 in absolute value
   lines(tokens, days)  → dict(dates, lines=[dict(key, name, kind, c)], missing)
 
-Baskets are the CSV files BasketLab writes (`code,shares,weight,name`, a negative quantity is a short) in the folders of
-config.BASKETS: its library first, then BloombergDB's. A token is a listing code (7203), an index (TOPIX, NKY, a
+Baskets are those saved on the Baskets page (the library) and the CSV files (`code,shares,weight,name`, a negative
+quantity is a short) in the folders of config.BASKETS. A token is a listing code (7203), an index (TOPIX, NKY, a
 Bloomberg ticker such as "TPNBNK Index") or a basket ("b:banks").
 
 A basket's line starts at 100 on the first day shown and holds the positions from there without rebalancing:
@@ -88,8 +88,28 @@ def _closes(codes: list[str], days: int) -> tuple[list[str], dict[str, list]]:
     return dates, {c: [m.get(d) for d in dates] for c, m in out.items()}
 
 
+def _library() -> dict[str, list[dict]]:
+    """The baskets saved on the Baskets page (basket\\store): id → rows like those of a file."""
+    out = {}
+    try:
+        from basket import store
+        for b in store.list_baskets():
+            g = store.get(b["name"])
+            rows = []
+            for code, q in g["positions"]:
+                code, v = str(code).upper().split(" ")[0], _num(q)
+                if _STOCK.match(code):
+                    rows.append(dict(code=code, shares=v if g["unit"] == "shares" else None, weight=v if g["unit"] != "shares" else None))
+            out[b["name"]] = rows
+    except Exception:  # noqa: BLE001  no library on this machine: the files remain
+        pass
+    return out
+
+
 def listing() -> list[dict]:
-    files = {k: _read(p) for k, (p, _) in _files().items()}
+    lib = _library()
+    files = dict(lib)
+    files.update({k: _read(p) for k, (p, _) in _files().items() if k not in lib})
     need = sorted({r["code"] for rows in files.values() if not any(r["weight"] for r in rows) for r in rows if r["shares"]})
     close = {}
     if need:
@@ -100,7 +120,7 @@ def listing() -> list[dict]:
     for k, rows in files.items():
         pos = _weights(rows, close)
         if pos:
-            out.append(dict(id=k, name=k.replace("_", " "), source=src[k][1], n=len(pos), long=sum(1 for p in pos if p["w"] > 0), short=sum(1 for p in pos if p["w"] < 0), positions=pos))
+            out.append(dict(id=k, name=k.replace("_", " "), source="library" if k in lib else src[k][1], n=len(pos), long=sum(1 for p in pos if p["w"] > 0), short=sum(1 for p in pos if p["w"] < 0), positions=pos))
     return out
 
 

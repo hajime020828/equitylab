@@ -20,7 +20,7 @@ const MK_COLS = [['r1d', '1D', 0.03], ['r1w', '1W', 0.06], ['r1m', '1M', 0.1], [
 const kpiBox = (label, val, sub, cls) => `<div class="kpi"><label>${label}</label><b class="${cls || ''}">${val}</b><i>${sub || '&nbsp;'}</i></div>`;
 
 async function home() {
-  document.title = 'StockLab — Market';
+  document.title = 'EquityLab — Market';
   const me = nav;
   if (!MK) $('#main').innerHTML = '<div class="empty">Loading the market…</div>';
   try { const r = await (MK || api('/api/market')); if (me !== nav) return; MK = r; }      // the user moved on while it loaded

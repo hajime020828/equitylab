@@ -1,4 +1,4 @@
-"""StockLab server. Standard library HTTP; data access needs duckdb.
+"""EquityLab server (the former StockLab, with BasketLab under /basket/). Standard library HTTP; data access needs duckdb.
 
     python server.py                 # http://127.0.0.1:8791/
     python server.py --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
@@ -24,6 +24,7 @@ import charts
 import day
 import factors
 import baskets
+from basket import server as basket_server
 import market
 import screen
 import stock
@@ -49,7 +50,7 @@ class Server(ThreadingHTTPServer):
 
 class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
-    server_version = "StockLab/1.0"
+    server_version = "EquityLab/1.0"
     wbufsize = 1 << 16
 
     def setup(self):
@@ -88,8 +89,31 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, code: int = 200):
         self._send(code, json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), "application/json; charset=utf-8")
 
+    def _basket(self, method: str) -> bool:
+        """Requests under /basket/ belong to the basket side: its own handler answers them, on this connection."""
+        if self.path == "/basket":
+            self.path = "/basket/"
+        if not self.path.startswith("/basket/"):
+            return False
+        if not _basket_ready.is_set():
+            self._send(503, b"The basket side is still loading; try again in a few seconds.", "text/plain")
+            return True
+        self.path = self.path[len("/basket"):]
+        self.__class__ = basket_server.Handler
+        try:
+            getattr(basket_server.Handler, method)(self)
+        finally:
+            self.__class__ = Handler
+        return True
+
+    def do_POST(self):
+        if not self._basket("do_POST"):
+            self._send(404, b"not found", "text/plain")
+
     def do_GET(self):
         global _uni_gz
+        if self._basket("do_GET"):
+            return
         u = urlparse(self.path)
         q = parse_qs(u.query)
         try:
@@ -152,6 +176,17 @@ def _warm_db():
         f.result()
 
 
+_basket_ready = threading.Event()
+
+
+def _start_basket():
+    try:
+        basket_server.start()
+        _basket_ready.set()
+    except Exception as e:  # noqa: BLE001  the other pages work without it
+        print(f"  baskets not loaded: {type(e).__name__}: {e}", flush=True)
+
+
 def _warm():
     """Build the screener table in the background so the first visit does not wait for it."""
     _warm_db()
@@ -169,7 +204,7 @@ def _warm():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="StockLab — single-stock analysis")
+    ap = argparse.ArgumentParser(description="EquityLab — market, stocks, factors and baskets")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8791)
     ap.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
@@ -184,6 +219,7 @@ def main():
     src = "J-Quants archive" if st["mode"] == "archive" else f"BloombergDB ({st['paths']['bbg']})"
     print(f"  {n:,} listings from the {src}; prices to {st['archive'].get('prices') or st['bbg']}; collected margin to {st['collected']['margin']['last']}", flush=True)
     threading.Thread(target=_warm, daemon=True).start()
+    threading.Thread(target=_start_basket, daemon=True).start()
     srv = Server((a.host, a.port), Handler)
     url = f"http://{'127.0.0.1' if a.host in ('0.0.0.0', '') else a.host}:{a.port}/"
     print(f"  {url}   (Ctrl+C to stop)", flush=True)

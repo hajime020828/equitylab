@@ -1,34 +1,4 @@
-:root {
-  color-scheme: dark;
-  --bg: #0b0d11; --panel: #13161c; --panel2: #191d25; --hover: #1f242e; --line: #252a34; --line2: #323946;
-  --text: #e9ebef; --text2: #9ea5b1; --text3: #6c7482;
-  --accent: #338ced; --accent-soft: rgba(51,140,237,.16); --pos: #338ced; --neg: #eb6263; --neg-soft: rgba(235,98,99,.16);
-  --bench: #8a92a0; --c2: #f08c3e; --c3: #2fb8a6; --c4: #a78bfa; --c5: #e879a6; --c6: #a3c644; --grid: #222731; --axis: #3b4250; --warn: #fbb315; --good: #0aac23;
-  --shadow: 0 8px 28px rgba(0,0,0,.5);
-}
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f3f4f6; --panel: #ffffff; --panel2: #f6f7f9; --hover: #eef1f5; --line: #e3e6eb; --line2: #cfd4dc;
-  --text: #171a1f; --text2: #5a626e; --text3: #8b929d;
-  --accent: #257de0; --accent-soft: rgba(37,125,224,.12); --pos: #257de0; --neg: #dc3c3d; --neg-soft: rgba(220,60,61,.12);
-  --bench: #7b8390; --c2: #d2691a; --c3: #0f8f7e; --c4: #7c5ce0; --c5: #cf4d86; --c6: #6f9416; --grid: #e9ebee; --axis: #c2c6cd; --warn: #b57a00; --good: #008a17;
-  --shadow: 0 8px 28px rgba(20,30,50,.16);
-}
-* { box-sizing: border-box; }
-html, body { height: 100%; margin: 0; }
-body { background: var(--bg); color: var(--text); font: 12.5px/1.45 "Segoe UI", "Yu Gothic UI", "Meiryo UI", Meiryo, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
-button, input, select { font: inherit; color: inherit; }
-a { color: var(--accent); text-decoration: none; }
-a:hover { text-decoration: underline; }
-::-webkit-scrollbar { width: 10px; height: 10px; }
-::-webkit-scrollbar-thumb { background: var(--line2); border-radius: 6px; border: 2px solid transparent; background-clip: content-box; }
-
 #app { display: grid; grid-template-rows: 46px 1fr 24px; height: 100vh; }
-header { display: flex; align-items: center; gap: 12px; padding: 0 14px; background: var(--panel); border-bottom: 1px solid var(--line); }
-.logo { font-weight: 700; font-size: 15px; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; color: var(--text); }
-.logo:hover { text-decoration: none; }
-.logo i { width: 18px; height: 18px; border-radius: 5px; background: linear-gradient(135deg, var(--accent), var(--c3)); display: inline-block; }
-.sp { flex: 1; }
 .search { position: relative; width: 380px; max-width: 46vw; }
 .search input { width: 100%; height: 30px; padding: 0 10px; background: var(--panel2); border: 1px solid var(--line2); border-radius: 6px; outline: none; }
 .search input:focus { border-color: var(--accent); }
@@ -40,7 +10,6 @@ header { display: flex; align-items: center; gap: 12px; padding: 0 14px; backgro
 .hit em { font-style: normal; color: var(--text3); font-size: 11px; }
 .fresh { color: var(--text2); font-size: 11.5px; white-space: nowrap; }
 .fresh b.old { color: var(--warn); font-weight: 600; }
-#theme { background: none; border: 1px solid var(--line2); border-radius: 6px; width: 28px; height: 28px; cursor: pointer; }
 footer { display: flex; align-items: center; gap: 16px; padding: 0 14px; background: var(--panel); border-top: 1px solid var(--line); color: var(--text3); font-size: 11px; white-space: nowrap; overflow: hidden; }
 main { overflow: auto; padding: 14px 18px 40px; }
 .empty { color: var(--text3); padding: 40px; text-align: center; }
@@ -101,16 +70,9 @@ tr.dim td { color: var(--text3); }
 .kv { display: grid; grid-template-columns: auto 1fr; gap: 3px 14px; }
 .kv dt { color: var(--text3); } .kv dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
 .rowlink { cursor: pointer; }
-.tip { position: fixed; pointer-events: none; background: var(--panel); border: 1px solid var(--line2); border-radius: 6px; box-shadow: var(--shadow); padding: 6px 9px; font-size: 11.5px; z-index: 50; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.tip b { display: block; margin-bottom: 2px; }
-.tip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; }
-.tip span { color: var(--text2); margin-right: 10px; }
 td.el { max-width: 230px; overflow: hidden; text-overflow: ellipsis; }
 
 /* navigation, screener, valuation */
-.nav { color: var(--text2); font-weight: 550; padding: 5px 10px; border-radius: 6px; }
-.nav:hover { text-decoration: none; background: var(--hover); color: var(--text); }
-.nav.on { color: var(--accent); background: var(--accent-soft); }
 .frow { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin: 6px 0; }
 .frow > label { color: var(--text3); font-size: 11px; text-transform: uppercase; letter-spacing: .05em; margin-right: 2px; }
 .frow select, .frow input { background: var(--panel2); border: 1px solid var(--line2); border-radius: 6px; padding: 3px 8px; outline: none; height: 26px; }

@@ -1,4 +1,4 @@
-"""EquityLab server (the former StockLab, with BasketLab under /basket/). Standard library HTTP; data access needs duckdb.
+"""EquityLab server. Standard library HTTP; data access needs duckdb.
 
     python server.py                 # http://127.0.0.1:8791/
     python server.py --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
@@ -26,7 +26,7 @@ from . import day
 from . import factors
 from . import lines as baskets
 from . import dbview
-from .basket import web as basket_server
+from .basket import api as basket_api
 from . import market
 from . import screen
 from . import stock
@@ -90,33 +90,41 @@ class Handler(BaseHTTPRequestHandler):
     def _json(self, obj, code: int = 200):
         self._send(code, json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8"), "application/json; charset=utf-8")
 
-    def _basket(self, method: str) -> bool:
-        """Requests under /basket/ belong to the basket side: its own handler answers them, on this connection."""
-        if self.path == "/basket":
-            self.path = "/basket/"
-        if not self.path.startswith("/basket/"):
-            return False
+    def _basket(self, call) -> None:
+        """A request under /basket/api/: the basket module answers it once its panel is loaded."""
         if not _basket_ready.is_set():
-            self._send(503, b"The basket side is still loading; try again in a few seconds.", "text/plain")
-            return True
-        self.path = self.path[len("/basket"):]
-        self.__class__ = basket_server.Handler
+            return self._send(503, b"Baskets are still loading; try again in a few seconds.", "text/plain")
         try:
-            getattr(basket_server.Handler, method)(self)
-        finally:
-            self.__class__ = Handler
-        return True
+            r = call()
+            return self._send(200, r.body, r.ctype, gz=r.gz) if isinstance(r, basket_api.Raw) else self._json(r)
+        except FileNotFoundError as e:
+            return self._json(dict(error=f"Not found: {e}"), 404 if str(e).startswith("/api/") else 400)
+        except ValueError as e:
+            return self._json(dict(error=str(e)), 400)
+        except Exception as e:  # noqa: BLE001
+            import traceback
+            traceback.print_exc()
+            return self._json(dict(error=f"{type(e).__name__}: {e}"), 500)
 
     def do_POST(self):
-        if not self._basket("do_POST"):
-            self._send(404, b"not found", "text/plain")
+        u = urlparse(self.path)
+        if not u.path.startswith("/basket/api/"):
+            return self._send(404, b"not found", "text/plain")
+        body = json.loads(self.rfile.read(int(self.headers.get("Content-Length") or 0)) or b"{}")
+        self._basket(lambda: basket_api.post(u.path[7:], body, self.server.server_address[1]))
 
     def do_GET(self):
         global _uni_gz
-        if self._basket("do_GET"):
-            return
         u = urlparse(self.path)
         q = parse_qs(u.query)
+        if u.path.startswith("/basket/api/"):
+            return self._basket(lambda: basket_api.get(u.path[7:], q))
+        if u.path == "/basket":                    # the page asks for api/… relative to its own folder
+            self.send_response(301)
+            self.send_header("Location", "/basket/")
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return self.wfile.flush()
         try:
             if u.path == "/api/universe":
                 with _lock:
@@ -155,7 +163,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(_db.submit(stock.screens).result())
             if u.path == "/api/status":
                 return self._json(_db.submit(stock.status).result())
-            rel = "index.html" if u.path in ("/", "") else u.path.lstrip("/")
+            rel = (u.path + "index.html" if u.path.endswith("/") else u.path).lstrip("/")
             path = os.path.normpath(os.path.join(STATIC, rel))
             if not path.startswith(STATIC) or not os.path.isfile(path):
                 return self._send(404, b"not found", "text/plain")
@@ -190,7 +198,7 @@ _basket_ready = threading.Event()
 
 def _start_basket():
     try:
-        basket_server.start()
+        basket_api.start()
         _basket_ready.set()
     except Exception as e:  # noqa: BLE001  the other pages work without it
         print(f"  baskets not loaded: {type(e).__name__}: {e}", flush=True)

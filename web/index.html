@@ -4,32 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>EquityLab</title>
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
 <div id="app">
   <header>
-    <a class="logo" href="/"><i></i>EquityLab</a>
     <div class="search">
       <input id="q" type="text" placeholder="Code or name  (7203, toyota, トヨタ)" autocomplete="off" spellcheck="false">
       <div id="hits" class="hits" hidden></div>
     </div>
-    <a class="nav" id="nav-home" href="/" data-view="home">Market</a>
-    <a class="nav" id="nav-day" href="/?view=day" data-view="day">Day</a>
-    <a class="nav" id="nav-screen" href="/?view=screen" data-view="screen">Screener</a>
-    <a class="nav" id="nav-factors" href="/?view=factors" data-view="factors">Factors</a>
-    <a class="nav" id="nav-charts" href="/?view=charts" data-view="charts">Charts</a>
-    <a class="nav" id="nav-data" href="/?view=data" data-view="data" title="What the database holds">Data</a>
-    <a class="nav" href="/basket/" title="Build and analyse baskets">Baskets</a>
-    <span class="sp"></span>
     <span id="fresh" class="fresh"></span>
-    <button id="theme" title="Light / dark">◐</button>
   </header>
   <main id="main"><div class="empty">Loading…</div></main>
   <footer id="foot"></footer>
 </div>
-<div id="tip" class="tip" hidden></div>
 <pre id="err" hidden></pre>
+<script src="/shell.js"></script>
 <script src="charts.js"></script>
 <script src="home.js"></script>
 <script src="summary.js"></script>

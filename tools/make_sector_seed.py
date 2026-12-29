@@ -8,8 +8,8 @@ database's ref\ folder do not cover (see docs\MAINTENANCE.md, "Sector definition
 Input: the monthly JPX file (東証上場銘柄一覧, data_j.xls) opened in Excel and saved as CSV, or jpfactor's master snapshot.
 Columns are found by name: code (コード / Code), name (銘柄名 / CoName), market (市場・商品区分 / MktNm),
 33-sector name (33業種区分 / S33Nm), size (規模区分 / ScaleCat).
-Output: ref\sector33_seed_YYYYMMDD.csv in the BasketLab folder (code, sector33, name_jp, market, size). The newest file
-by name is the one BasketLab reads; the running server picks it up at its next poll.
+Output: ref\sector33_seed_YYYYMMDD.csv in the EquityLab folder (code, sector33, name_jp, market, size). The newest file
+by name is the one EquityLab reads; the running server picks it up at its next poll.
 """
 from __future__ import annotations
 

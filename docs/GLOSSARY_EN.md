@@ -1,4 +1,4 @@
-# BasketLab — English terminology
+# EquityLab — English terminology
 
 All user-facing text, comments and docs in this project are English. Use these terms so the screen, the report and the docs agree.
 Register: concise, professional, sell-side equity trading desk. Labels are short noun phrases, sentence case ("Risk contribution", not "Risk Contribution"), no trailing periods on labels.

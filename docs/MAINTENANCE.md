@@ -1,6 +1,6 @@
-# BasketLab — maintenance
+# EquityLab — maintenance
 
-Written 2026-12-01. BasketLab itself has no moving parts beyond the server process, but it sits on inputs that go stale quietly. This file lists every one of them, how the app shows that it is stale, how often to refresh it, and how. Section 2 is the definition of "sector" in BasketLab.
+Written 2026-12-01. EquityLab itself has no moving parts beyond the server process, but it sits on inputs that go stale quietly. This file lists every one of them, how the app shows that it is stale, how often to refresh it, and how. Section 2 is the definition of "sector" in EquityLab.
 
 Related: `docs\DATA_CONTRACT.md` (what the database must look like), `docs\DB_REQUIREMENTS.md` (coverage and depth), `README.md` (what each screen computes).
 
@@ -8,7 +8,7 @@ Related: `docs\DATA_CONTRACT.md` (what the database must look like), `docs\DB_RE
 
 | Input | Goes stale when | How the app shows it | Refresh | How often |
 |---|---|---|---|---|
-| Market data (BloombergDB) | the daily ingest does not run | header date turns amber with "n business days old" | run the ingest (outside BasketLab); the server reloads by itself within about 2 minutes | daily |
+| Market data (BloombergDB) | the daily ingest does not run | header date turns amber with "n business days old" | run the ingest (outside EquityLab); the server reloads by itself within about 2 minutes | daily |
 | TOPIX weights `ref\topixweight_YYYYMMDD.csv` | JPX publishes a new month; constituents change | footer shows the file's date; `check_contract` C12 warns past 45 days | download the new JPX file into `<data root>\ref\` | monthly |
 | Sector, size segment | a company changes sector or segment; a name lists or delists | Sector card shows "n of N names" if any name lacks a TSE-33 sector; `check_contract` C17 | section 2 below | monthly for TOPIX names (comes with the weight file); quarterly for the rest |
 | Factor bundle | prices move on; the model is not rebuilt | footer shows the bundle date; cards show "Indicative" below 500 estimation days; note "model is n business days older than prices" | `python build.py` in `C:\jpfactor` | daily if used |
@@ -27,7 +27,7 @@ Calendar events worth a manual look, because they change sector, size or members
 ### Routine checks
 
 ```powershell
-cd C:\BasketLab
+cd C:\EquityLab
 python tools\check_contract.py      # interface, units, file dates, sector coverage → out\contract_check.md
 python tools\db_audit.py            # coverage and depth                            → out\db_audit.md
 python tests\basket_smoke.py               # numbers still tie out
@@ -38,7 +38,7 @@ Run `check_contract.py` after anything changes on the database side. A new `WARN
 
 ## 2. Sector definitions
 
-**Definition.** "Sector" in BasketLab is the **TSE 33-sector classification** (東証33業種) that JPX assigns to every listed company. One company has exactly one sector. ETFs, REITs and other non-company listings have none and are shown as `Not in TSE-33`. Sectors are displayed in English; the Japanese names in the source files are translated by the table `SECTOR_EN` in `equitylab\basket\engine.py`.
+**Definition.** "Sector" in EquityLab is the **TSE 33-sector classification** (東証33業種) that JPX assigns to every listed company. One company has exactly one sector. ETFs, REITs and other non-company listings have none and are shown as `Not in TSE-33`. Sectors are displayed in English; the Japanese names in the source files are translated by the table `SECTOR_EN` in `equitylab\basket\engine.py`.
 
 It is used for: the Sector card and its drill-down, sector active weights, sector risk contribution, the 33 sector benchmarks, the Builder's sector filter, sector-neutral optimisation, and the "largest exposure changes" on the Rebalance tab. The factor model's 33 industry factors use the same classification (from jpfactor's own master), so the two must agree: on 2026-12-01 they agreed for all 1,636 TOPIX names.
 
@@ -49,7 +49,7 @@ It is used for: the Sector card and its drill-down, sector active weights, secto
 | 1 | `<data root>\ref\jpx_master_YYYYMMDD.csv` (`sector33`) | all listed names | `tools\export_jpx_master.py` at the office |
 | 2 | `<data root>\ref\topixweight_YYYYMMDD.csv` (4th column) | TOPIX constituents | the monthly JPX download |
 | 3 | factor bundle `universe.csv` (`S33Nm`) | all names in jpfactor's master | rebuilding the bundle (its master is a static snapshot) |
-| 4 | `C:\BasketLab\ref\sector33_seed_YYYYMMDD.csv` | all listed names as of the file's date | `tools\make_sector_seed.py` |
+| 4 | `C:\EquityLab\ref\sector33_seed_YYYYMMDD.csv` | all listed names as of the file's date | `tools\make_sector_seed.py` |
 | 5 | Bloomberg `INDUSTRY_SECTOR` | anything left | — |
 
 Source 5 is **not** TSE-33 (it gives ten broad groups such as `Consumer, Cyclical`). A name that falls through to it is put in the wrong bucket for every sector number above. The goal of maintenance is that no name reaches source 5. The state on 2026-12-01 at home: 3,694 of 3,694 names carry a TSE-33 sector — 1,636 from the TOPIX weight file (97.0% of market cap), 2,058 from the factor bundle. Before sources 3 and 4 were added, those 2,058 names (all non-TOPIX: most of Standard and Growth) were on Bloomberg sectors.
@@ -84,7 +84,7 @@ Matching ignores the separators JPX uses inconsistently (`・`, `･`, `、`, sp
 1. Download JPX's monthly list of listed issues (東証上場銘柄一覧, `data_j.xls`), open it in Excel and save it as CSV.
 2. `python tools\make_sector_seed.py data_j.csv` → writes `ref\sector33_seed_YYYYMMDD.csv`. It prints how many names got a sector and stops without writing if a sector name is unknown or the file looks wrong.
 3. `python tools\check_contract.py` → C17 should pass. The running server picks the new file up by itself.
-4. `git add ref; git commit` — the seed is part of the repository so a fresh copy of BasketLab has sectors for every name from the first start.
+4. `git add ref; git commit` — the seed is part of the repository so a fresh copy of EquityLab has sectors for every name from the first start.
 
 At the office, `tools\export_jpx_master.py` (source 1) does the same job and also gives exact index shares; when it is in place the seed is only a safety net.
 
@@ -92,7 +92,7 @@ At the office, `tools\export_jpx_master.py` (source 1) does the same job and als
 
 ## 3. Known data anomalies (home database, 2026-12-01)
 
-- **Kioxia (285A)**: 12-1 momentum +3,971%, 1-year return +2,089%, 20-day ADV ¥3.4tn. These are the values stored in the home BloombergDB; BasketLab only reports them. They distort any average they enter — the reason momentum and 3-month return are winsorised in the Characteristics table. Check the same name in the office database before trusting sector or factor numbers that include it.
+- **Kioxia (285A)**: 12-1 momentum +3,971%, 1-year return +2,089%, 20-day ADV ¥3.4tn. These are the values stored in the home BloombergDB; EquityLab only reports them. They distort any average they enter — the reason momentum and 3-month return are winsorised in the Characteristics table. Check the same name in the office database before trusting sector or factor numbers that include it.
 - **History starts 2025-01-06** (375 days): the factor model is estimated on 122 days, and "All" performance is about 18 months.
 - **Bid / ask quotes were stored on a market holiday** (as of 2026-07-20, Marine Day; prices end 2026-07-17). The spreads are several times too wide: median 13.7 bp for the 100 largest names, Toyota 15.5 bp (one tick is about 2 bp). The half-spread part of the cost estimate is overstated; market impact is not affected. `check_contract` C18 warns. Fix in the database: store `PX_BID` / `PX_ASK` from a snapshot taken during continuous trading.
 - **Non-TOPIX names** have no quotes, no valuation ratios and no fundamentals in the home database; their cost estimate uses the basket's median spread.

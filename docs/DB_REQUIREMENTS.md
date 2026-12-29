@@ -1,8 +1,8 @@
-# BasketLab database requirements (for building out BloombergDB at the office)
+# EquityLab database requirements (for building out BloombergDB at the office)
 
 Written 2026-11-30. This single file plus `out\db_audit.md` (the audit result) is written so that, handed to the in-house AI, it is clear what to add, how far, and in what order.
 
-- Target DB: `C:\BloombergDB` (Parquet + meta.sqlite). BasketLab reads only the public functions of `import bloombergdb` and `data\ref\*.csv`.
+- Target DB: `C:\BloombergDB` (Parquet + meta.sqlite). EquityLab reads only the public functions of `import bloombergdb` and `data\ref\*.csv`.
 - The requirements **can be machine-checked by ID (R01…)**. `python tools\db_audit.py` returns PASS / FAIL for each ID (no Bloomberg terminal needed).
   When a requirement changes, update both §3 of this document and `tools\db_audit.py`.
 - The factor definitions themselves are in `C:\jpfactor\docs\BBG_FACTOR_BUILD.md` (22 styles, regression, validation criteria). This document does not duplicate them; it covers only **what the DB needs in order to run them**.
@@ -18,12 +18,12 @@ Written 2026-11-30. This single file plus `out\db_audit.md` (the audit result) i
 ## 1. How to use (how to run it at the office)
 
 ```powershell
-cd C:\BasketLab
+cd C:\EquityLab
 python tools\db_audit.py              # judge the current state → out\db_audit.md
 python tools\office_backfill.py       # show the gap-filling commands stage by stage (does not run them)
 python tools\office_backfill.py --run 1     # run the given stage (Bloomberg terminal ON; if it stops at LIMIT, re-run the same command)
 python tools\db_audit.py --fail-only  # confirm it is fixed. Exit code 0 if every P0 is PASS
-python server.py --reload             # reflect in BasketLab
+python server.py --reload             # reflect in EquityLab
 ```
 
 Whatever can be filled with existing bloombergdb commands (extending coverage, backfilling) is called directly by `office_backfill.py`.
@@ -51,14 +51,14 @@ The answer to "is factor calculation difficult with the current BloombergDB": **
 
 The 10 styles built from prices (SIZE, NLSIZE, BETA, RESVOL, LOWVOL, MOM, STREV, TURN, YEN, RATE) already match the J-Quants version with a correlation of 0.96 or higher (`BBG_FACTOR_BUILD.md` §10-3). In other words, **the quality of the data is fine, and it can be used as-is once the quantity is added**.
 
-The current weaknesses of BasketLab on its own (without the factor model) are the 5 unmet P0 items: quotes for TOPIX only (R06), TSE 33 sectors for TOPIX only (R07), TOPIX weights from a monthly CSV rounded to 0.01% (R08), no Japanese names (R10, possibly at home only), and freshness (R02, at home only).
+The current weaknesses of EquityLab on its own (without the factor model) are the 5 unmet P0 items: quotes for TOPIX only (R06), TSE 33 sectors for TOPIX only (R07), TOPIX weights from a monthly CSV rounded to 0.01% (R08), no Japanese names (R10, possibly at home only), and freshness (R02, at home only).
 
 ## 3. Requirements list
 
-Priority: **P0** = mandatory for BasketLab to work correctly / **P1** = needed by the factor model (jpfactor) / **P2** = enrichment.
+Priority: **P0** = mandatory for EquityLab to work correctly / **P1** = needed by the factor model (jpfactor) / **P2** = enrichment.
 "Current" is the measurement on the same home DB as in §2.
 
-### P0 — mandatory for BasketLab
+### P0 — mandatory for EquityLab
 
 | ID | Data | Source (field) | Status | Pass criterion | Current |
 |---|---|---|---|---|---|
@@ -105,7 +105,7 @@ Stock-level short-selling ratios have no source (they existed only in J-Quants),
 ## 4. Specification of the new files
 
 All of them go in `C:\BloombergDB\data\ref\`. UTF-8 (BOM allowed), with a header row, column names fixed to the lower-case English names in the tables below. The date goes in the file name as `YYYYMMDD`.
-**Do not delete old files; keep them as history** (they are used for the sector and membership on past dates). BasketLab reads the single most recent file.
+**Do not delete old files; keep them as history** (they are used for the sector and membership on past dates). EquityLab reads the single most recent file.
 
 ### 4-1. `jpx_master_YYYYMMDD.csv` — attributes of all listed names (R07, R08)
 
@@ -124,7 +124,7 @@ All of them go in `C:\BloombergDB\data\ref\`. UTF-8 (BOM allowed), with a header
 - **With reconciliation**: the weights from `index_shares × index price` are compared with the `topixweight_*.csv` of the same as-of date, and if the names that are off by more than 0.02%pt exceed 1%,
   `index_shares` is not exported (only sector, size and Japanese name are). The home `topix_index.db` fell into this case (233 names were off,
   the sector column was empty and the names were in English). **The first thing to confirm is that the real DB at the office shows "Verdict OK"**.
-- If `index_shares` is present for 500 or more names, BasketLab computes the **TOPIX weights every day as `index_shares × latest close`** (the bottom of the screen shows "Index shares × close").
+- If `index_shares` is present for 500 or more names, EquityLab computes the **TOPIX weights every day as `index_shares × latest close`** (the bottom of the screen shows "Index shares × close").
   Without it, it falls back to `topixweight_*.csv` (rounded to 0.01% → residual allocated by market cap → corrected by price), and without that, to cap-weighting (rough).
 - The reader is already implemented, and `python tests\basket_ref_master.py` checks it with a synthetic file (the weights are reproduced, and non-TOPIX names also get a sector).
 - In the home DB, non-TOPIX names have no sector (the sector column is empty). If it is also empty in the office DB, add the TSE 33 sector for all listed names from the JPX "List of TSE-listed Issues".
@@ -169,7 +169,7 @@ Before adoption, put each item through the following 3 checks, one item at a tim
 
 An item that returns values but does not reconcile is not adopted; add it, with the reason, to the ledger (unreliable fields) in `C:\Users\<user>\.claude\skills\bloomberg-field-quality`.
 
-## 7. What BasketLab reads from where
+## 7. What EquityLab reads from where
 
 | Item on screen | Function / file read | Related requirements |
 |---|---|---|
@@ -184,7 +184,7 @@ An item that returns values but does not reconcile is not adopted; add it, with 
 
 **Not implemented (to be built once the DB is complete)**
 
-- Replace the factor tab with the jpfactor bundle (`exposures_latest.csv`). At present it is the 9 simple z-scores inside BasketLab, with neither orthogonalisation nor sector adjustment.
+- Replace the factor tab with the jpfactor bundle (`exposures_latest.csv`). At present it is the 9 simple z-scores inside EquityLab, with neither orthogonalisation nor sector adjustment.
 - Make risk the predicted value from factor covariance + specific risk (`factor_cov_annual.csv` `specific_risk.csv`). At present it is the sample covariance of the last 250 days. Switch once R42 is PASS (500 or more estimation days).
 - Sector and factor comparison when Nikkei 225 is the benchmark (reading `nikkei_weight`). At present only β, TE and performance switch to Nikkei.
 
@@ -203,13 +203,13 @@ Ordered so that the effect is large and the Bloomberg limit is not consumed. Che
 | 5 | Check the 6 unverified items | `bloomberg\probe_bbg_fields.py` → add those that pass to `ingest.py` (in-house AI) | R25 R27 | Very small |
 | 6 | Register delisted names → fetch → constituent history | `scripts\add_delisted_from_topixdb.py --apply` (registration only). Fetching and constituent history are not implemented (§4-3) | R21 R29 | **Increases unique securities. Do last** |
 | 7 | Audit → `python build.py` in `C:\jpfactor` → validation (`BBG_FACTOR_BUILD.md` §10-4) | `tools\db_audit.py` | R42 | None |
-| 8 | Switch BasketLab to reading the bundle (the not-implemented items in §7) | — | — | None |
+| 8 | Switch EquityLab to reading the bundle (the not-implemented items in §7) | — | — | None |
 
 Note on stage 3: `--rebuild-prices` re-fetches and replaces `prices_daily` (it writes to staging and swaps in on completion; existing data is untouched even if it stops midway).
 If you normally run `scripts\nightly_rebuild_all.py`, changing its `D_FROM` and running that instead carries straight on through the split rebuild and the all-names reconciliation.
 Which way to run it depends on the office's operating practice. **Including this stage, no command that calls Bloomberg has been run at home** (there is no terminal). The meaning of the flags was taken from the help of `ingest.py`.
 
-Stages 1 and 2 plus the daily `update` get every P0 for BasketLab on its own to pass (R07's "98% of all listed" needs the sector for non-TOPIX names; §4-1). The factor model reaches practical accuracy after stage 3.
+Stages 1 and 2 plus the daily `update` get every P0 for EquityLab on its own to pass (R07's "98% of all listed" needs the sector for non-TOPIX names; §4-1). The factor model reaches practical accuracy after stage 3.
 
 ## 9. Example request to the in-house AI
 

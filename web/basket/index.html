@@ -1,37 +1,17 @@
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#13161c">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="BasketLab">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<link rel="manifest" href="manifest.json">
-<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="manifest" href="/manifest.json">
+<link rel="apple-touch-icon" href="/icon-180.png">
 <title>Baskets — EquityLab</title>
+<link rel="stylesheet" href="/theme.css">
 <link rel="stylesheet" href="style.css">
-<script>try { document.documentElement.dataset.theme = localStorage.getItem('bl.theme') || 'dark'; } catch (e) {}</script>
 </head>
 <body>
 <div id="app">
-  <header>
-    <a class="logo" href="/" title="Market, Day, Screener, Factors, Charts" style="text-decoration:none;color:inherit"><i></i>EquityLab</a><span style="margin:0 10px 0 2px;opacity:.6">Baskets</span><a href="/" style="font-size:12px;margin-right:10px">‹ Market</a>
-    <input id="bname" type="text" placeholder="Basket name" spellcheck="false">
-    <div class="hact">
-    <button class="btn" id="btnLoad" title="Open the basket library: open, rename, duplicate, delete, version history">Library</button>
-    <button class="btn" id="btnSave">Save</button>
-    <button class="btn" id="btnCsv" title="Order CSV (code,side,shares…)">Export CSV</button>
-    <button class="btn" id="btnReport" title="Open a print / PDF report in a new tab">Report</button>
-    <button class="btn" id="btnCopy" title="Copy code, side and shares as tab-separated text (for pasting into Excel)">Copy</button>
-    <button class="btn" id="btnReb" title="Trade list from the basket you hold now (a saved basket) to the basket in the editor. Click again to go back">Rebalance</button>
-    </div>
-    <div class="menu" id="loadMenu"></div>
-    <div class="sp"></div>
-    <div class="asof" id="asof"></div>
-    <button class="btn ghost" id="btnTheme" title="Toggle light / dark">◐</button>
-  </header>
+  <header data-on="basket"><div class="asof" id="asof"></div></header>
 
   <aside>
     <div class="atabs">
@@ -130,31 +110,40 @@
   </aside>
 
   <main>
+    <div class="bbar">
+    <input id="bname" type="text" placeholder="Basket name" spellcheck="false">
+    <div class="hact">
+    <button class="btn" id="btnLoad" title="Open the basket library: open, rename, duplicate, delete, version history">Library</button>
+    <button class="btn" id="btnSave">Save</button>
+    <button class="btn" id="btnCsv" title="Order CSV (code,side,shares…)">Export CSV</button>
+    <button class="btn" id="btnReport" title="Open a print / PDF report in a new tab">Report</button>
+    <button class="btn" id="btnCopy" title="Copy code, side and shares as tab-separated text (for pasting into Excel)">Copy</button>
+    <button class="btn" id="btnReb" title="Trade list from the basket you hold now (a saved basket) to the basket in the editor. Click again to go back">Rebalance</button>
+    </div>
+    <div class="sp"></div>
+    <div class="opts">
+    <div class="opt"><span class="lbl">Bench</span><select id="benchSel" title="Benchmark" style="height:26px;max-width:210px"></select></div>
+    <div class="opt"><span class="lbl">Period</span><div class="seg" id="periodSeg"><button data-v="21">1M</button><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252">1Y</button><button data-v="0">All</button></div><span class="lbl">from</span><input type="date" id="fromDate" title="Start date of the performance window. The end is always the latest data date. Pick a Period button to go back to a rolling window"><span class="lbl">to</span><input type="date" id="toDate" title="End date of the performance window. Empty = the latest data date. Only the performance figures stop here: holdings, risk and liquidity stay as of the latest date"></div>
+    <div class="opt"><span class="lbl">Participation</span><div class="seg" id="partSeg"><button data-v="0.05">5%</button><button data-v="0.1">10%</button><button data-v="0.2">20%</button><button data-v="0.3">30%</button></div></div>
+    </div>
+    </div>
     <div id="desc"></div>
     <div id="legbar"></div>
     <div id="kpis"></div>
     <div class="tools">
       <div class="tabs" id="tabs">
-        <button data-t="ov" class="on">Overview</button><button data-t="hold">Holdings</button><button data-t="exp">Exposure</button>
-        <button data-t="liq">Liquidity &amp; cost</button><button data-t="risk">Risk</button><button data-t="perf">Performance</button><button data-t="mkt" title="Not about this basket: how each factor has paid lately, and how the stored baskets relate to each other">Market</button><button data-t="idea" title="Not about this basket: candidate baskets by theme, factor, event and macro view, each with its reason and its record">Ideas</button>
-      </div>
-      <div class="sp"></div>
-      <div class="opts">
-      <div class="opt"><span class="lbl">Bench</span><select id="benchSel" title="Benchmark" style="height:26px;max-width:210px"></select></div>
-      <div class="opt"><span class="lbl">Period</span><div class="seg" id="periodSeg"><button data-v="21">1M</button><button data-v="63">3M</button><button data-v="126">6M</button><button data-v="252">1Y</button><button data-v="0">All</button></div><span class="lbl">from</span><input type="date" id="fromDate" title="Start date of the performance window. The end is always the latest data date. Pick a Period button to go back to a rolling window"><span class="lbl">to</span><input type="date" id="toDate" title="End date of the performance window. Empty = the latest data date. Only the performance figures stop here: holdings, risk and liquidity stay as of the latest date"></div>
-      <div class="opt"><span class="lbl">Participation</span><div class="seg" id="partSeg"><button data-v="0.05">5%</button><button data-v="0.1">10%</button><button data-v="0.2">20%</button><button data-v="0.3">30%</button></div></div>
+        <button data-t="ov" class="on">Overview</button><button data-t="hold">Holdings</button><button data-t="risk" title="Sector, size and factor exposure, then risk: contributions, scenarios, correlation">Exposure &amp; risk</button>
+        <button data-t="liq">Liquidity &amp; cost</button><button data-t="perf">Performance</button><button data-t="idea" title="Not about this basket: candidate baskets by theme, factor, event and macro view, each with its reason and its record">Ideas</button>
       </div>
     </div>
     <div id="warn"></div>
     <div id="views">
       <section class="view on" id="v-ov"></section>
       <section class="view" id="v-hold"></section>
-      <section class="view" id="v-exp"></section>
       <section class="view" id="v-liq"></section>
       <section class="view" id="v-risk"></section>
       <section class="view" id="v-perf"></section>
       <section class="view" id="v-reb"></section>
-      <section class="view" id="v-mkt"></section>
       <section class="view" id="v-idea"></section>
     </div>
   </main>
@@ -182,12 +171,9 @@
     <div class="df" id="grpFoot"></div>
   </div>
 </div>
-<div id="stk">
-  <div class="sh"><div id="stkTitle"></div><div class="sp"></div>
-    <button class="btn ghost" id="stkPrev" title="Previous name (←)">‹</button><button class="btn ghost" id="stkNext" title="Next name (→)">›</button><button class="btn ghost" id="stkClose" title="Close (Esc)">✕</button></div>
-  <div class="sb" id="stkBody"></div>
-</div>
 <div class="toast" id="toast"></div>
+<script src="/shell.js"></script>
+<script src="/charts.js"></script>
 <script src="charts.js"></script>
 <script src="ideas.js"></script>
 <script src="app.js"></script>

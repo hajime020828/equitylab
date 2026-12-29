@@ -1,5 +1,5 @@
 {
-  "note": "Bloomberg data StockLab would use next. Nothing here has been checked on a terminal: run probe_wanted.py at the office first, and add to BloombergDB only what it reports as OK. Series listed here appear in StockLab by themselves once BloombergDB holds them.",
+  "note": "Bloomberg data EquityLab would use next. Nothing here has been checked on a terminal: run probe_wanted.py at the office first, and add to BloombergDB only what it reports as OK. Series listed here appear in EquityLab by themselves once BloombergDB holds them.",
   "series": [
     {"ticker": "TPXC30 Index", "name": "TOPIX Core30", "show": "index", "group": "size", "why": "size indices: the Day and Market pages now weight constituents themselves"},
     {"ticker": "TPXL70 Index", "name": "TOPIX Large70", "show": "index", "group": "size", "why": "size"},

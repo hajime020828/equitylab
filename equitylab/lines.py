@@ -19,7 +19,6 @@ import glob
 import os
 import re
 
-from . import bbg as B
 from . import charts
 from . import config
 from . import sources as S

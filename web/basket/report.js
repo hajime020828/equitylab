@@ -1,4 +1,4 @@
-/* BasketLab report — sends the same analysis request as the screen to /api/analyze and lays it out on A4 portrait pages.
+/* EquityLab report — sends the same analysis request as the screen to /api/analyze and lays it out on A4 portrait pages.
    Opened from: the "Report" button on the screen (via localStorage) / the server's PDF export (?token=). */
 'use strict';
 const $ = (s) => document.querySelector(s);
@@ -18,7 +18,7 @@ const days = (d) => (d == null ? 'more than 60 days' : d === 1 ? '1 day' : `${d}
 const xDate = (s) => s.slice(2, 7).replace('-', '/');
 let A = null, JOB = null, NAME = '', NPAGES = 0;
 const charts = new Map();
-const later = (id, K, data) => charts.set(id, [K, data]);
+const LineChart = 'line', later = (id, K, data) => charts.set(id, [K, data]);
 
 // ───────── building blocks ─────────
 const dv = (v, max, hl) => `<div class="dv"><i class="${v >= 0 ? 'p' : 'm'}${hl ? ' hl' : ''}" style="width:${Math.min(50, Math.abs(v || 0) / (max || 1) * 50).toFixed(2)}%"></i></div>`;
@@ -253,7 +253,7 @@ function render() {
   NPAGES = pages.length;
   const meta = `${esc(NAME)} | As of ${A.asof} | Bench ${esc(A.bench_name)}`;
   const wrap = (p, i, arg) => `<div class="ph"><span class="t">${p[0]}</span><span class="m">${meta}</span></div>${p[1](arg)}
-    <div class="pf"><span>Produced with BasketLab. Figures are estimates; see "Assumptions &amp; notes" on page ${liqIdx + 1}.</span><span class="n">${i + 1} / ${pages.length}</span></div>`;
+    <div class="pf"><span>Produced with EquityLab. Figures are estimates; see "Assumptions &amp; notes" on page ${liqIdx + 1}.</span><span class="n">${i + 1} / ${pages.length}</span></div>`;
   $('#pages').innerHTML = pages.map((p, i) => `<section class="page">${wrap(p, i)}</section>`).join('');
   // On pages with a table, shrink the table to the rows that fit (page 2 = top holdings, last page = holdings; the remainder becomes "Other n names")
   const pgs = document.querySelectorAll('.page');
@@ -265,7 +265,7 @@ function render() {
       pg.innerHTML = wrap(pages[pi], pi, lim);
     }
   }
-  for (const [id, [K, data]] of charts) { const el = document.getElementById(id); if (el) new K(el).set(data); }
+  for (const [id, [K, data]] of charts) { const el = document.getElementById(id); if (el) if (K === LineChart) Charts.line(el, data); else new K(el).set(data); }
   // Does any page overflow? (overflow gets cut off in print.) Exposed as an attribute so it can be detected during development
   document.querySelectorAll('.page').forEach((p, i) => { if (p.scrollHeight > p.clientHeight + 2) { p.dataset.overflow = String((i + 1) * 10000 + p.scrollHeight - p.clientHeight); console.warn('page overflow', i + 1, p.dataset.overflow); } });
   document.body.dataset.ready = '1';
@@ -280,9 +280,9 @@ async function main() {
       const bk = await (await fetch('api/basket?id=' + encodeURIComponent(qs.get('open')))).json(), k = bk.unit === 'jpy' ? 1e6 : 1;
       JOB = { name: bk.name, req: { positions: bk.positions.map((p) => { const v = parseFloat(String(p[1]).replace(/,/g, '')); return [p[0], isFinite(v) ? v * k : null]; }), unit: bk.unit,
         notional: (+qs.get('notional') || 1000) * 1e6, bench: qs.get('bench') || 'TPX Index', period: qs.get('period') == null ? 252 : +qs.get('period'), part: +qs.get('part') || 0.1 } };
-    } else JOB = JSON.parse(localStorage.getItem('bl.report') || 'null');
+    } else JOB = JSON.parse(localStorage.getItem('equitylab-basket-report') || 'null');
   } catch (e) { JOB = null; }
-  if (!JOB || JOB.error || !JOB.req) return fail('Nothing to report. Open this page with the "Report" button in BasketLab.');
+  if (!JOB || JOB.error || !JOB.req) return fail('Nothing to report. Open this page with the "Report" button in EquityLab.');
   NAME = JOB.name || 'Basket';
   let res;
   try { res = await (await fetch('api/analyze', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(JOB.req) })).json(); }

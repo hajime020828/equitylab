@@ -21,7 +21,7 @@ import pandas as pd
 HERE = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(HERE, "out")
 TARGET_START = "2015-01-31"      # target history start (data must exist from on or before this date)
-MIN_START_DAYS = 252             # minimum number of business days BasketLab needs to run
+MIN_START_DAYS = 252             # minimum number of business days EquityLab needs to run
 CHECKS = []
 
 
@@ -62,7 +62,7 @@ def bdays_stale(last: str, today: dt.date) -> int:
     return int(np.busday_count(last, today.isoformat()))
 
 
-# ───────────────────────── P0: mandatory for BasketLab to work correctly ─────────────────────────
+# ───────────────────────── P0: mandatory for EquityLab to work correctly ─────────────────────────
 @check("R01", "P0", "Daily prices: latest-date coverage across all listed names", "Latest-date close for at least 98% of active names")
 def r01(c):
     have = int(c.close.iloc[-1].notna().sum())
@@ -120,7 +120,7 @@ def r07(c):
 def r08(c):
     files = sorted(glob.glob(os.path.join(c.root, "ref", "topixweight_*.csv")))
     if not files:
-        return "FAIL", "no file (BasketLab falls back to cap-weighting = rough weights with no free-float adjustment)"
+        return "FAIL", "no file (EquityLab falls back to cap-weighting = rough weights with no free-float adjustment)"
     ymd = os.path.basename(files[-1]).split("_")[-1][:8]
     age = (c.today - dt.date(int(ymd[:4]), int(ymd[4:6]), int(ymd[6:8]))).days
     return ("PASS" if age <= 45 else "FAIL"), f"{os.path.basename(files[-1])} ({age} days since the as-of date) · {len(files)} file(s) stored"
@@ -250,7 +250,7 @@ def r29(c):
     return ("PASS" if diff > 0 else "FAIL"), f"{ago}: {len(past):,} names · differs from the current membership by {diff}"
 
 
-@check("R30", "P1", "Nikkei 225 constituents and weights", "nikkei_weight exists and is within 100 days (for BasketLab's Nikkei benchmark comparison and N225 factors)")
+@check("R30", "P1", "Nikkei 225 constituents and weights", "nikkei_weight exists and is within 100 days (for EquityLab's Nikkei benchmark comparison and N225 factors)")
 def r30(c):
     files = sorted(glob.glob(os.path.join(c.root, "parquet", "nikkei_weight", "*.parquet")))
     if not files:

@@ -1,4 +1,4 @@
-"""BasketLab add-ons on top of the engine: scenarios & stress, hedge ratios, rebalance trade list, weight optimizer.
+"""EquityLab add-ons on top of the engine: scenarios & stress, hedge ratios, rebalance trade list, weight optimizer.
 
 Everything here is derived from the same in-memory panel as engine.analyze (daily returns of the current holdings,
 held at fixed current weights). Nothing here knows about rebalancing rules or dividends.

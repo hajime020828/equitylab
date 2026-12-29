@@ -1,4 +1,4 @@
-"""BasketLab calculation engine.
+"""EquityLab calculation engine.
 
 Data is read only through BloombergDB's public functions (import bloombergdb); the schema is never touched directly.
 The T×N panel is loaded into memory once at startup; every analysis after that is vectorised numpy (a few ms).
@@ -17,6 +17,7 @@ import time
 import numpy as np
 import pandas as pd
 
+from .. import bbg
 from .. import config
 from . import detail
 from . import extras
@@ -65,7 +66,7 @@ NOT_CLASSIFIED = "Not in TSE-33"                          # ETFs, REITs, foreign
 TSE33 = set(SECTOR_EN.values())
 # Where a name's sector came from, best first. Shown on screen and checked by tools\check_contract.py.
 SECTOR_SOURCES = [("jpx_master", "JPX master (ref\\jpx_master_*.csv)"), ("topix_csv", "JPX TOPIX weight file"), ("bundle", "factor bundle universe.csv"),
-                  ("seed", "seed file shipped with BasketLab (ref\\sector33_seed_*.csv)"), ("bloomberg", "Bloomberg INDUSTRY_SECTOR (not TSE-33)"), ("none", "none")]
+                  ("seed", "seed file shipped with EquityLab (ref\\sector33_seed_*.csv)"), ("bloomberg", "Bloomberg INDUSTRY_SECTOR (not TSE-33)"), ("none", "none")]
 _SEP = str.maketrans("", "", "・･、,， 　")
 
 
@@ -77,7 +78,7 @@ def sector_en(s: str) -> str:
 
 def _sector_fallbacks() -> dict:
     """code -> (Japanese TSE-33 sector, source) for names that neither JPX file covers. Two sources, best first:
-    the factor bundle's universe.csv (rebuilt with the model), then the seed file shipped in BasketLab's own ref\\ folder
+    the factor bundle's universe.csv (rebuilt with the model), then the seed file shipped in EquityLab's own ref\\ folder
     (a dated snapshot of the JPX listing: new listings after its date are missing, sector changes are not reflected)."""
     out = {}
     seeds = sorted(glob.glob(os.path.join(config.REF, "sector33_seed_*.csv")))
@@ -112,28 +113,24 @@ D = Data()
 
 # ───────────────────────── Load ─────────────────────────
 def db():
-    """The data-access module. Default `bloombergdb`; set env EQUITYLAB_DB_MODULE to the name of an adapter module
-    that exposes the same functions (see docs\\DATA_CONTRACT.md) when the office database differs."""
-    import importlib
-    return importlib.import_module((os.environ.get("EQUITYLAB_DB_MODULE") or os.environ.get("BASKETLAB_DB_MODULE")) or "bloombergdb")
+    """The data-access module: `bloombergdb`, or the adapter named in config.DB_MODULE (docs\\DATA_CONTRACT.md)."""
+    return bbg.mod()
 
 
 def data_root() -> str:
-    """Root data directory of the database (reference CSVs live in <root>\\ref, shared baskets in <root>\\..\\baskets).
-    Taken from <db module>.config.data_root(); env EQUITYLAB_DATA_ROOT overrides it."""
-    if (os.environ.get("EQUITYLAB_DATA_ROOT") or os.environ.get("BASKETLAB_DATA_ROOT")):
-        return os.environ.get("EQUITYLAB_DATA_ROOT") or os.environ["BASKETLAB_DATA_ROOT"]
+    """Root data directory of the database (reference CSVs live in <root>\\ref, shared baskets in <root>\\..\\baskets)."""
+    if config.DB_ROOT:
+        return config.DB_ROOT
     import importlib
-    name = (os.environ.get("EQUITYLAB_DB_MODULE") or os.environ.get("BASKETLAB_DB_MODULE")) or "bloombergdb"
     try:
-        return importlib.import_module(name + ".config").data_root()
+        return importlib.import_module(config.DB_MODULE + ".config").data_root()
     except ImportError:
         return db().config.data_root()
 
 
 def ref_dir() -> str:
-    """Location of the reference CSVs. Default is BloombergDB's data\\ref (override with env EQUITYLAB_REF_DIR)."""
-    return (os.environ.get("EQUITYLAB_REF_DIR") or os.environ.get("BASKETLAB_REF_DIR")) or os.path.join(data_root(), "ref")
+    """Location of the database's reference CSVs."""
+    return config.DB_REF or os.path.join(data_root(), "ref")
 
 
 def _read_jpx_master(rdir: str) -> pd.DataFrame:
@@ -1136,118 +1133,3 @@ def _analyze(req: dict) -> dict:
     res["desc"] = detail.describe(res)
     res["ms"] = round((time.perf_counter() - t0) * 1000, 2)
     return res
-
-
-# TOPIX-33 sector indices published by JPX (Bloomberg ids). Used in the stock panel when the database has the series;
-# otherwise the sector line is the one synthesised from the constituents.
-SECTOR_INDEX = {
-    "Fishery, Agriculture & Forestry": "TPFISH Index", "Mining": "TPMINN Index", "Construction": "TPCONT Index", "Foods": "TPFOOD Index",
-    "Textiles & Apparels": "TPTEXT Index", "Pulp & Paper": "TPPAPR Index", "Chemicals": "TPNCHM Index", "Pharmaceutical": "TPPHRM Index",
-    "Oil & Coal Products": "TPOIL Index", "Rubber Products": "TPRUBB Index", "Glass & Ceramics Products": "TPGLAS Index",
-    "Iron & Steel": "TPIRON Index", "Nonferrous Metals": "TPNMET Index", "Metal Products": "TPMETL Index", "Machinery": "TPMACH Index",
-    "Electric Appliances": "TPELMH Index", "Transportation Equipment": "TPTRAN Index", "Precision Instruments": "TPPREC Index",
-    "Other Products": "TPPROD Index", "Electric Power & Gas": "TPELEC Index", "Land Transportation": "TPLAND Index",
-    "Marine Transportation": "TPMART Index", "Air Transportation": "TPAIR Index", "Warehousing & Harbor Transportation": "TPWARE Index",
-    "Information & Communication": "TPCOMM Index", "Wholesale Trade": "TPWSAL Index", "Retail Trade": "TPRETL Index", "Banks": "TPNBNK Index",
-    "Securities & Commodity Futures": "TPSECR Index", "Insurance": "TPINSU Index", "Other Financing Business": "TPFINC Index",
-    "Real Estate": "TPREAL Index", "Services": "TPSERV Index",
-}
-_XTRA = {"key": None, "stock": {}, "sector": {}}          # per-name reads for the stock panel, dropped when the data reloads
-_XTRA_MAX = 400
-
-
-def _xtra():
-    if _XTRA["key"] != getattr(D, "key", None):
-        _XTRA.update(key=getattr(D, "key", None), stock={}, sector={})
-    return _XTRA
-
-
-def sector_index(sector: str):
-    """Level of the official TOPIX-33 sector index on D.dates (np.ndarray), or None when the database has no such series."""
-    x = _xtra()["sector"]
-    if sector not in x:
-        lv = None
-        sid = SECTOR_INDEX.get(sector)
-        try:
-            if sid:
-                g = db().get_series([sid]).dropna(subset=["value"])
-                if len(g) >= 20:
-                    s_ = pd.Series(g["value"].to_numpy(dtype="float64"), index=[str(d)[:10] for d in g["obs_date"]])
-                    s_ = s_[~s_.index.duplicated(keep="last")].sort_index().reindex(D.dates).ffill()
-                    if s_.notna().sum() >= 20 and s_.iloc[-1] > 0:
-                        lv = s_.to_numpy()
-        except Exception:
-            lv = None
-        x[sector] = lv
-    return x[sector]
-
-
-def stock_extra(i: int) -> dict:
-    """What the stock panel shows beyond the in-memory panel, read for one name on demand and kept until the data reloads:
-    daily open / high / low / close (split-adjusted) and volume on D.dates, quarterly results, consensus estimates,
-    dividends and buybacks. Every piece is optional: a database without the function, or without rows for the name,
-    gives None and the panel leaves that section out. The only other place that reads the database is _build_raw()."""
-    x = _xtra()["stock"]
-    t = D.tickers[i]
-    if t in x:
-        return x[t]
-    b = db()
-    out = dict(ohlc=None, fund=None, est=None, div=None, buyback=None)
-
-    def iso(v):
-        return str(v)[:10] if v is not None and v == v else None
-
-    def num(v):
-        try:
-            v = float(v)
-        except (TypeError, ValueError):
-            return None
-        return v if math.isfinite(v) else None
-
-    def bars():
-        p_ = b.get_prices([t], start=D.dates[0], adjust=True)
-        p_ = p_.assign(date=[str(d)[:10] for d in p_["date"]]).drop_duplicates("date", keep="last").set_index("date").reindex(D.dates)
-        cols = {k: pd.to_numeric(p_[k], errors="coerce").to_numpy(dtype="float64") for k in ("open", "high", "low", "close", "volume")}
-        return cols if np.isfinite(cols["high"]).sum() >= 2 else None
-
-    def fund():
-        fd = b.get_fundamentals([t])
-        keys = [k for k in ("sales", "eps", "ttm_eps", "net_income", "ebitda", "roe", "oper_margin", "bvps", "fcf") if k in fd.columns]
-        return [dict(per=iso(r["period_end"]), ann=iso(r["announce_date"]), **{k: num(r[k]) for k in keys})
-                for r in fd.sort_values("period_end").to_dict("records")] or None
-
-    def est():
-        res = {}
-        for fp in ("1BF", "2BF"):
-            e = b.get_estimates([t], fperiod=fp)
-            if len(e):
-                e = e.sort_values("date")
-                keys = [k for k in ("best_eps", "best_sales", "best_tp", "best_rating", "num_rec", "num_eps") if k in e.columns]
-                res[fp] = dict(dates=[iso(d) for d in e["date"]], **{k: [num(v) for v in e[k]] for k in keys})
-        return res or None
-
-    def events(typ):
-        e = b.get_events([t], typ)
-        return [dict(date=iso(r["event_date"]), ref=iso(r["ref_date"]), sub=str(r["subtype"] or ""), v=num(r["val1"]), note=str(r["note"] or ""))
-                for r in e.sort_values("event_date").to_dict("records")] or None
-
-    def safe(fn, *a):
-        try:
-            return fn(*a)
-        except Exception:
-            return None
-
-    jobs = dict(ohlc=(bars,), fund=(fund,), est=(est,), div=(events, "dividend"), buyback=(events, "buyback"))
-    from concurrent.futures import ThreadPoolExecutor
-    with ThreadPoolExecutor(max_workers=len(jobs)) as ex:      # five independent reads; each opens its own connection
-        fut = {k: ex.submit(safe, *j) for k, j in jobs.items()}
-        out = {k: f.result() for k, f in fut.items()}
-    if len(x) >= _XTRA_MAX:
-        x.pop(next(iter(x)))
-    x[t] = out
-    return out
-
-
-def stock_detail(req: dict) -> dict:
-    """One name: price vs benchmark and sector, characteristics vs peers, style exposures, return split. See detail.stock."""
-    return detail.stock(leg_req(req)[0])

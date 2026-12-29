@@ -1,8 +1,8 @@
-# BasketLab — data contract (what the database must look like)
+# EquityLab — data contract (what the database must look like)
 
-Written 2026-12-01. Hand this file to whoever (person or AI) installs BasketLab on a machine whose database is not identical to the one it was developed on. It states exactly what BasketLab reads, in what shape and units, what it does with it, and how to check and adapt.
+Written 2026-12-01. Hand this file to whoever (person or AI) installs EquityLab on a machine whose database is not identical to the one it was developed on. It states exactly what EquityLab reads, in what shape and units, what it does with it, and how to check and adapt.
 
-- **This document** = the interface: functions, columns, key formats, units. "Does BasketLab understand what the database returns?"
+- **This document** = the interface: functions, columns, key formats, units. "Does EquityLab understand what the database returns?"
 - `docs\DB_REQUIREMENTS.md` = coverage and depth: how many names, how much history, which fields. "Is the data good enough?" Checked by `tools\db_audit.py`.
 - `docs\GLOSSARY_EN.md` = terminology and units on screen.
 
@@ -11,19 +11,19 @@ The office database has been modified relative to the development machine, and n
 ## 1. Quick start on a new machine
 
 ```powershell
-cd C:\BasketLab
+cd C:\EquityLab
 python tools\check_contract.py      # interface check → out\contract_check.md   (this document)
 python tools\db_audit.py            # coverage check  → out\db_audit.md         (DB_REQUIREMENTS.md)
 python tests\basket_smoke.py               # numerical self-checks, must end with OK
 python server.py                    # http://127.0.0.1:8791/basket/
 ```
 
-`check_contract.py` is read-only and needs no Bloomberg terminal. If it prints `READY`, BasketLab runs. Each `FAIL` names the function and the property that is wrong; fix it by the route in section 7. `WARN` lines are optional inputs: BasketLab runs without them, with the stated loss.
+`check_contract.py` is read-only and needs no Bloomberg terminal. If it prints `READY`, EquityLab runs. Each `FAIL` names the function and the property that is wrong; fix it by the route in section 7. `WARN` lines are optional inputs: EquityLab runs without them, with the stated loss.
 
 ## 2. Architecture
 
 ```
-Bloomberg terminal ──(ingest, outside BasketLab)──▶ BloombergDB  (Parquet + DuckDB + meta.sqlite)
+Bloomberg terminal ──(ingest, outside EquityLab)──▶ BloombergDB  (Parquet + DuckDB + meta.sqlite)
                                                         │  public Python functions only
 JPX files (TOPIX weights, optional master) ─▶ <data root>\ref\*.csv
 jpfactor (separate project) ─▶ factor bundle directory        (optional)
@@ -37,9 +37,9 @@ jpfactor (separate project) ─▶ factor bundle directory        (optional)
                  server.py (stdlib HTTP) ─▶ browser UI, report PDF
 ```
 
-- BasketLab never connects to Bloomberg and never writes to the database. It reads once at start-up and keeps everything in memory; the stock panel alone reads one name's history on demand (section 4.7c).
+- EquityLab never connects to Bloomberg and never writes to the database. It reads once at start-up and keeps everything in memory; the stock panel alone reads one name's history on demand (section 4.7c).
 - It never touches the storage schema (no SQL, no Parquet paths). Everything goes through the public functions of one Python module (7 at start-up, 4 more read per name for the stock panel), plus 2–3 CSV files.
-- Python packages used by BasketLab itself: `numpy`, `pandas` (and `pyarrow` only to read the factor bundle). No web framework, no build step, no CDN.
+- Python packages used by EquityLab itself: `numpy`, `pandas` (and `pyarrow` only to read the factor bundle). No web framework, no build step, no CDN.
 
 ## 3. The interface at a glance
 
@@ -77,7 +77,7 @@ Keys: a **ticker** is the Bloomberg form `NNNN JT Equity` (4 characters, digits 
 | Column | Type | Required | Meaning |
 |---|---|---|---|
 | `ticker` | str, unique | yes | `7203 JT Equity` |
-| `sec_code` | str | yes | `7203`. If null, BasketLab takes the part of the ticker before the first space |
+| `sec_code` | str | yes | `7203`. If null, EquityLab takes the part of the ticker before the first space |
 | `name` | str | yes | English name (shown on screen and in the report) |
 | `segment` | str | yes | `Prime` / `Standard` / `Growth` (TSE market segment). Other values are shown as-is; null becomes `Unknown` |
 | `name_jp` | str | no | Japanese name, used only so the search box matches Japanese input |
@@ -88,7 +88,7 @@ Other columns are ignored. Default arguments must return **active listings only*
 
 - Rows = trading dates ascending, no duplicates. Columns = tickers (a subset of the request is fine; tickers with no data may be absent). Values = close in JPY, float, `NaN` where there is no price.
 - **`adjust=True` must return split-adjusted prices** (adjusted for splits / consolidations, not for dividends). An unadjusted series produces a fake ±50% return on the split date and corrupts volatility, beta, risk and performance for that name.
-- The set and order of rows defines BasketLab's calendar: every other series is aligned to these dates.
+- The set and order of rows defines EquityLab's calendar: every other series is aligned to these dates.
 - **At least 252 rows.** Risk, scenarios, hedge ratios and the optimizer use the last 250 daily returns; the 1Y performance window needs 253 rows. More history only lengthens the "All" performance window.
 - Called once with the full universe (about 3,700 tickers). It took 1.8 s on the development machine.
 
@@ -148,7 +148,7 @@ Columns used: `ticker`, `roe` (**percent**), `pbr`, `per`. One row per ticker (l
 
 ### 4.7 `get_index_members("TPX Index") -> list[str]`
 
-List of tickers. Used only to mark TOPIX membership when a name is in neither weight file. May raise or return an empty list; BasketLab catches it.
+List of tickers. Used only to mark TOPIX membership when a name is in neither weight file. May raise or return an empty list; EquityLab catches it.
 
 ### 4.7b `get_events(tickers=None, event_type="earnings", start=...) -> DataFrame`
 
@@ -171,7 +171,7 @@ Keys used: `daily_latest` (last price date), `daily_rows`, `point_rows`. They fo
 
 ### 4.9 `config.data_root() -> str`
 
-Directory that contains `ref\`. The shared baskets are read from its sibling `baskets\`. Overrides: env `EQUITYLAB_DATA_ROOT` (the root), env `EQUITYLAB_REF_DIR` (just the reference directory).
+Directory that contains `ref\`. The shared baskets are read from its sibling `baskets\`. Overrides: env `EQUITYLAB_DB_ROOT` (the root), env `EQUITYLAB_DB_REF` (just the reference directory).
 
 ## 5. Reference files
 
@@ -181,29 +181,29 @@ The file JPX publishes monthly ("TOPIX constituents and weights"), unmodified. T
 
 - Encoding cp932 (UTF-8 with BOM also accepted). Header row, then one row per constituent. **Only the first six columns are read, by position**: date (`YYYYMMDD`), Japanese name, code, TSE-33 sector (Japanese), weight as text with a percent sign (`0.03%`), size segment (`TOPIX Core30`, `TOPIX Large70`, `TOPIX Mid400`, `TOPIX Small 1`, `TOPIX Small 2`).
 - Gives: TOPIX weights, TSE-33 sector and size segment for TOPIX names. Sector names are translated to English by `engine.SECTOR_EN`.
-- Weights are published rounded to 0.01%. BasketLab spreads the residual over the names shown as 0.00% in proportion to market cap, then drifts all weights by price from the file's date to the latest price date. Constituent changes after the file's date are not reflected, so keep the file within about 45 days.
+- Weights are published rounded to 0.01%. EquityLab spreads the residual over the names shown as 0.00% in proportion to market cap, then drifts all weights by price from the file's date to the latest price date. Constituent changes after the file's date are not reflected, so keep the file within about 45 days.
 - Without this file (and without 5.2), TOPIX weights fall back to plain market-cap weights of the index members: no float adjustment, tracking error of a TOPIX replica is then not zero against the published index.
 
 ### 5.2 `ref\jpx_master_YYYYMMDD.csv` — optional, recommended
 
 UTF-8 with BOM (cp932 accepted). Columns by name: `code` (required), `name_jp`, `sector33` (TSE-33, Japanese as JPX writes it), `size`, `index_shares` (float-adjusted number of shares used in the index).
 
-- Gives TSE-33 sectors to **all** listed names. Without it, names outside TOPIX take their sector from the factor bundle's `universe.csv`, then from the seed file shipped with BasketLab (`ref\sector33_seed_*.csv`), and only then from Bloomberg's `INDUSTRY_SECTOR` (ten broad groups such as `Consumer, Cyclical`, not TSE-33). The full priority order and its upkeep are in `docs\MAINTENANCE.md`, section 2.
+- Gives TSE-33 sectors to **all** listed names. Without it, names outside TOPIX take their sector from the factor bundle's `universe.csv`, then from the seed file shipped with EquityLab (`ref\sector33_seed_*.csv`), and only then from Bloomberg's `INDUSTRY_SECTOR` (ten broad groups such as `Consumer, Cyclical`, not TSE-33). The full priority order and its upkeep are in `docs\MAINTENANCE.md`, section 2.
 - If at least 500 names have `index_shares`, TOPIX weights become `index_shares × latest close`, exact and updated daily, and 5.1 is no longer needed for weights.
 - Written by `tools\export_jpx_master.py`, which refuses to export `index_shares` when they do not reconcile with the published weights.
 
 ### 5.3 Baskets
 
-- **Library** (read / write): BasketLab's own SQLite database `C:\BasketLab\data\baskets.db` (env `EQUITYLAB_BASKET_STORE`). It is not part of the market database and needs nothing from it. See README, "Basket library".
+- **Library** (read / write): EquityLab's own SQLite database `C:\EquityLab\data\baskets.db` (env `EQUITYLAB_BASKET_STORE`). It is not part of the market database and needs nothing from it. See README, "Basket library".
 - **Shared folder** (read-only, shown as "BloombergDB"): `<data root>\..\baskets\*.csv`. Header row with a `code` column (aliases `ticker`, `コード`) and at most one quantity column: `shares` (aliases `quantity`, `qty`, `株数`), or `notional` (`jpy`, `金額`; in ¥mn), or `weight` (`ウェイト`). No quantity column or all blank = equal weight. Negative = short. Codes may be `7203`, `72030`, `7203 JT Equity` or `7203.T`. The same layout is accepted by `python -m equitylab.basket.store import`.
 
 ## 6. Factor model bundle (optional) — and what to do at the office where none exists
 
-BasketLab does not estimate a factor model. It reads the output ("bundle") of a separate project, `jpfactor`. **Without a bundle BasketLab still runs**; this is what changes:
+EquityLab does not estimate a factor model. It reads the output ("bundle") of a separate project, `jpfactor`. **Without a bundle EquityLab still runs**; this is what changes:
 
 | Feature | With bundle | Without bundle |
 |---|---|---|
-| Exposure tab, factor card | all style factors of the model (17 at home) | 9 simple z-scores computed inside BasketLab (size, B/P, E/P, dividend yield, 12-1 momentum, 60d vol, beta, turnover, ROE), standardised within TOPIX |
+| Exposure tab, factor card | all style factors of the model (17 at home) | 9 simple z-scores computed inside EquityLab (size, B/P, E/P, dividend yield, 12-1 momentum, 60d vol, beta, turnover, ROE), standardised within TOPIX |
 | Risk tab: factor risk decomposition, top factors by TE, stock-specific risk | shown | not shown (sample-covariance risk is still there) |
 | Performance tab: excess-return attribution (style / industry / specific / market) | shown | not shown |
 | Report page 3 | full | risk metrics and risk contribution only |
@@ -224,7 +224,7 @@ Model form the files must satisfy, for every day *t* and stock *i*:  `r(i,t) = M
 | `specific_risk.csv` | `Code`, `sigma_daily` | daily standard deviation of the specific return, decimal |
 | `exposures_recent.parquet` | long: `Date`, `Code`, one column per style | daily exposures for the dates in `factor_returns.csv`; needs `pyarrow` |
 
-Rules BasketLab applies: a style or industry whose variance in the covariance matrix is `NaN` or 0 is dropped (at home: `DY`, `LEV`, no data). Stocks outside the model's estimation universe get a substitute specific risk (their own 60-day variance minus factor variance, floored at the median) and the share of the basket affected is printed. Industry names are translated with the same TSE-33 table as sectors. English style names come from `factor.LABEL_EN`; an unknown style falls back to the bundle's own label.
+Rules EquityLab applies: a style or industry whose variance in the covariance matrix is `NaN` or 0 is dropped (at home: `DY`, `LEV`, no data). Stocks outside the model's estimation universe get a substitute specific risk (their own 60-day variance minus factor variance, floored at the median) and the share of the basket affected is printed. Industry names are translated with the same TSE-33 table as sectors. English style names come from `factor.LABEL_EN`; an unknown style falls back to the bundle's own label.
 
 Consistency that must hold between bundle and database: the dates of `factor_returns.csv` must be dates of the price calendar (attribution uses only the overlap), and the bundle should be no more than a few business days older than the latest price.
 
@@ -234,12 +234,12 @@ The code exists and already reads BloombergDB; it has only ever been run on the 
 
 1. Copy `C:\jpfactor` (code, `data\master_snapshot.csv`, `data\n225_current.csv`, `data\n225_membership_changes.csv`). Packages: `pandas`, `numpy`, `pyarrow`.
 2. `python -m pytest -q tests` (convention tests, no database needed), then `python build.py` (about 30 s) → `out\bundle`. Styles whose inputs are missing are dropped automatically and the build does not stop; the log line "descriptor coverage on the latest date" shows which styles made it.
-3. `python tools\check_contract.py` in BasketLab: check C15 reports the bundle's dates, styles and overlap. Restart BasketLab.
+3. `python tools\check_contract.py` in EquityLab: check C15 reports the bundle's dates, styles and overlap. Restart EquityLab.
 4. Re-run `python build.py` after each database update.
 
 Things to know before relying on it:
 
-- **jpfactor reads more of the database than BasketLab does**: `get_prices`, `get_facts(EQY_SH_OUT)`, `get_fundamentals`, `get_estimates(fperiod="1BF")`, `get_series(TPX Index, USDJPY Curncy, GTJPY10Y Govt)`. If the office database changed any of these, jpfactor needs the same kind of adaptation as BasketLab; its single access point is `jpfactor\data_bbg.py`.
+- **jpfactor reads more of the database than EquityLab does**: `get_prices`, `get_facts(EQY_SH_OUT)`, `get_fundamentals`, `get_estimates(fperiod="1BF")`, `get_series(TPX Index, USDJPY Curncy, GTJPY10Y Govt)`. If the office database changed any of these, jpfactor needs the same kind of adaptation as EquityLab; its single access point is `jpfactor\data_bbg.py`.
 - `data\master_snapshot.csv` (sectors, TOPIX size segment) is a **static snapshot** exported on the development machine. Listings after that date are missing from the model until it is refreshed.
 - At home the model is estimated on 122 days because prices start in 2025-01. Risk decomposition needs a longer history to be trustworthy; DB_REQUIREMENTS.md stage 3 (backfilling prices) is what fixes that.
 - Factor definitions, validation history and open items: `C:\jpfactor\docs\FACTOR_SPEC.md` and `BBG_FACTOR_BUILD.md` (both in Japanese; section 10 of the latter is the office procedure).
@@ -250,10 +250,10 @@ If the office decides not to run jpfactor, nothing needs to be done: leave the b
 
 Run `python tools\check_contract.py` first; it tells you which of the calls in section 4 breaks. Then choose one route.
 
-**Route A — adapter module (recommended; BasketLab code stays untouched).** Write a small module that exposes the nine names in section 3 with the contracts in section 4, translating from whatever the office database offers, and point BasketLab at it:
+**Route A — adapter module (recommended; EquityLab code stays untouched).** Write a small module that exposes the nine names in section 3 with the contracts in section 4, translating from whatever the office database offers, and point EquityLab at it:
 
 ```python
-# C:\BasketLab\office_db.py   (example skeleton — adjust the bodies)
+# C:\EquityLab\office_db.py   (example skeleton — adjust the bodies)
 import bloombergdb as _b            # or the office's own access layer
 
 class config:                        # engine.data_root() calls <module>.config.data_root()
@@ -276,20 +276,20 @@ def status():                return _b.status()                    # daily_lates
 ```
 
 ```powershell
-$env:EQUITYLAB_DB_MODULE = "office_db"      # module name importable from C:\BasketLab
+$env:EQUITYLAB_DB_MODULE = "office_db"      # module name importable from C:\EquityLab
 python tools\check_contract.py
 python server.py
 ```
 
-**Route B — edit `engine._build_raw()`.** It is about 60 lines and is the only function that reads the database (plus `status()` in `engine.load`). Its return value is a plain dict of arrays; keep the keys and shapes and BasketLab neither knows nor cares where the data came from. Bump `CACHE_VER` after changing it.
+**Route B — edit `engine._build_raw()`.** It is about 60 lines and is the only function that reads the database (plus `status()` in `engine.load`). Its return value is a plain dict of arrays; keep the keys and shapes and EquityLab neither knows nor cares where the data came from. Bump `CACHE_VER` after changing it.
 
 Environment variables:
 
 | Variable | Default | Meaning |
 |---|---|---|
 | `EQUITYLAB_DB_MODULE` | `bloombergdb` | data-access module (Route A) |
-| `EQUITYLAB_DATA_ROOT` | `<module>.config.data_root()` | root that contains `ref\`; sibling `baskets\` |
-| `EQUITYLAB_REF_DIR` | `<data root>\ref` | reference CSV directory only |
+| `EQUITYLAB_DB_ROOT` | `<module>.config.data_root()` | root that contains `ref\`; sibling `baskets\` |
+| `EQUITYLAB_DB_REF` | `<data root>\ref` | reference CSV directory only |
 | `EQUITYLAB_FACTOR_DIR` | `C:\jpfactor\out\bundle` | factor bundle |
 | `EQUITYLAB_BROWSER` | Edge, then Chrome | executable used to print the report to PDF |
 
@@ -325,6 +325,6 @@ For comparison when something looks off at the office. The home database stops a
 | Factor bundle | built 2026-11-10; 19 styles in meta (17 usable), 33 industries; 122 days, 2026-01-20 to 2026-07-17 |
 | Result | `check_contract.py`: READY, 1 optional warning (no `jpx_master`); `db_audit.py`: 8 of 26 pass |
 
-## 11. Database functions BasketLab does not use
+## 11. Database functions EquityLab does not use
 
-`get_facts`, `scan_panel(..., "close_volume")` and `get_universe(active=False)` are called only by `tools\db_audit.py` (coverage checks) and by jpfactor. Changing them at the office does not affect the BasketLab screen or report; it does affect the audit and the factor build. `get_prices`, `get_fundamentals`, `get_estimates` and `get_events` for dividends and buybacks feed the stock panel (section 4.7c) as well.
+`get_facts`, `scan_panel(..., "close_volume")` and `get_universe(active=False)` are called only by `tools\db_audit.py` (coverage checks) and by jpfactor. Changing them at the office does not affect the EquityLab screen or report; it does affect the audit and the factor build. `get_prices`, `get_fundamentals`, `get_estimates` and `get_events` for dividends and buybacks feed the stock panel (section 4.7c) as well.

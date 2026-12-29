@@ -1,4 +1,4 @@
-"""StockLab's own database: public supply-and-demand data collected by collect.py (SQLite, standard library).
+"""EquityLab's own database: public supply-and-demand data collected by collect.py (SQLite, standard library).
 
 Codes are the 4-character form (7203, 285A). Dates are ISO text. Share counts and yen are stored as published
 (not split-adjusted); adjustment happens when a stock is read (stock.py).

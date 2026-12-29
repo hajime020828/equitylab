@@ -1,6 +1,6 @@
-/* BasketLab charts — dependency-free Canvas rendering (DPR-aware, with hover). Colors are read from CSS variables. */
+/* The chart kinds only baskets use: correlation heat map, stacked bars, radar. Lines are Charts.line in /charts.js. */
 'use strict';
-const cssv = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const cssv = Charts.css;
 const FONT = '11px "Segoe UI","Yu Gothic UI",Meiryo,system-ui,sans-serif';
 
 function niceTicks(lo, hi, n) {
@@ -27,107 +27,6 @@ function touchMove(c) {
   const mv = (e) => { const t = e.touches[0]; if (t) c.onMove({ clientX: t.clientX, clientY: t.clientY }); };
   c.cv.addEventListener('touchstart', mv, { passive: true });
   c.cv.addEventListener('touchmove', mv, { passive: true });
-}
-
-/* Line chart: set({x:[label], series:[{name,color,data,width,fill,dash}], fmt, base, xfmt}) */
-class LineChart {
-  constructor(el) {
-    this.el = el; this.hi = -1; this.d = null;
-    this.cv = document.createElement('canvas'); el.appendChild(this.cv);
-    this.tip = document.createElement('div'); this.tip.className = 'tip'; el.appendChild(this.tip);
-    this.ro = new ResizeObserver(() => this.draw()); this.ro.observe(el);
-    this.cv.addEventListener('mousemove', (e) => this.onMove(e)); touchMove(this);
-    this.cv.addEventListener('mouseleave', () => { this.hi = -1; this.tip.style.display = 'none'; this.draw(); });
-  }
-  set(d) { this.d = d; this.hi = -1; this.tip.style.display = 'none'; this.draw(); }
-  onMove(e) {
-    if (!this.d || !this.g) return;
-    const r = this.cv.getBoundingClientRect(), n = this.d.x.length, g = this.g;
-    const i = Math.max(0, Math.min(n - 1, Math.round((e.clientX - r.left - g.l) / g.pw * (n - 1))));
-    if (i === this.hi) return;
-    this.hi = i; this.draw();
-    const d = this.d, fmt = d.fmt || ((v) => v.toFixed(2));
-    this.tip.innerHTML = `<div class="d">${d.x[i]}</div>` + d.series.map((s) =>
-      `<div class="r"><i style="background:${cssv(s.color)}"></i>${s.name}<b>${s.data[i] == null ? '–' : fmt(s.data[i])}</b></div>`).join('') +
-      (d.extra ? d.extra(i) : '');
-    this.tip.style.display = 'block';
-    const x = g.l + (n > 1 ? i / (n - 1) : 0) * g.pw, tw = this.tip.offsetWidth;
-    this.tip.style.left = (x + 14 + tw > g.w ? x - tw - 14 : x + 14) + 'px';
-    this.tip.style.top = '8px';
-  }
-  draw() {
-    const d = this.d; if (!d || !this.el.isConnected) return;
-    const { ctx, w, h } = setupCanvas(this.el, this.cv);
-    const n = d.x.length; if (!n) return;
-    let lo = Infinity, hi = -Infinity;
-    for (const s of d.series) for (const v of s.data) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
-    if (d.base != null) { lo = Math.min(lo, d.base); hi = Math.max(hi, d.base); }
-    if (!isFinite(lo)) return;
-    const pad = (hi - lo) * 0.06 || 1; lo -= pad; hi += pad;
-    const fmt = d.fmt || ((v) => v.toFixed(2)), tfmt = d.tfmt || fmt;
-    const { ticks } = niceTicks(lo, hi, Math.max(2, Math.floor(h / 52)));
-    ctx.font = FONT;
-    const r = Math.ceil(Math.max(...ticks.map((t) => ctx.measureText(tfmt(t)).width))) + 10;
-    const l = 6, t = 8, b = 20, pw = w - l - r, ph = h - t - b;
-    this.g = { l, pw, w };
-    const X = (i) => l + (n > 1 ? i / (n - 1) : 0.5) * pw, Y = (v) => t + (1 - (v - lo) / (hi - lo)) * ph;
-    const grid = cssv('--grid'), axis = cssv('--axis'), ink2 = cssv('--text2');
-    ctx.lineWidth = 1; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = ink2;
-    for (const tk of ticks) {
-      const y = Math.round(Y(tk)) + 0.5;
-      ctx.strokeStyle = (d.base != null && tk === d.base) ? axis : grid;
-      ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke();
-      ctx.fillText(tfmt(tk), l + pw + 6, y);
-    }
-    if (d.base != null && !ticks.includes(d.base)) {
-      const y = Math.round(Y(d.base)) + 0.5; ctx.strokeStyle = axis; ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke();
-    }
-    // x labels
-    const xf = d.xfmt || ((s) => s), nx = Math.max(2, Math.min(n, Math.floor(pw / 90)));
-    ctx.textBaseline = 'alphabetic';
-    for (let k = 0; k < nx; k++) {
-      const i = nx === 1 ? 0 : Math.round(k * (n - 1) / (nx - 1));
-      ctx.textAlign = k === 0 ? 'left' : k === nx - 1 ? 'right' : 'center';
-      ctx.fillText(xf(d.x[i]), X(i), h - 5);
-    }
-    // series
-    ctx.lineJoin = 'round'; ctx.lineCap = 'round';
-    for (const s of d.series) {
-      const col = cssv(s.color);
-      ctx.beginPath(); let started = false, first = -1, last = -1;
-      for (let i = 0; i < n; i++) {
-        const v = s.data[i]; if (v == null) continue;
-        if (!started) { ctx.moveTo(X(i), Y(v)); started = true; first = i; } else ctx.lineTo(X(i), Y(v));
-        last = i;
-      }
-      if (!started) continue;
-      ctx.strokeStyle = col; ctx.lineWidth = s.width || 2; ctx.setLineDash(s.dash || []); ctx.stroke(); ctx.setLineDash([]);
-      if (s.fill) {
-        const y0 = Y(d.base != null ? d.base : lo);
-        ctx.lineTo(X(last), y0); ctx.lineTo(X(first), y0); ctx.closePath();
-        ctx.globalAlpha = 0.13; ctx.fillStyle = col; ctx.fill(); ctx.globalAlpha = 1;
-      }
-    }
-    // event marks: [{i, color}] — a dashed vertical line with a small triangle on top
-    for (const mk of d.marks || []) {
-      if (mk.i < 0 || mk.i >= n) continue;
-      const x = Math.round(X(mk.i)) + 0.5, col = cssv(mk.color || '--warn');
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(x, t + 6); ctx.lineTo(x, t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 4, t); ctx.lineTo(x + 4, t); ctx.lineTo(x, t + 6); ctx.closePath(); ctx.fill();
-    }
-    // hover
-    if (this.hi >= 0 && this.hi < n) {
-      const x = Math.round(X(this.hi)) + 0.5;
-      ctx.strokeStyle = axis; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, t); ctx.lineTo(x, t + ph); ctx.stroke();
-      const surf = cssv('--panel');
-      for (const s of d.series) {
-        const v = s.data[this.hi]; if (v == null) continue;
-        ctx.beginPath(); ctx.arc(X(this.hi), Y(v), 4, 0, 6.2832); ctx.fillStyle = cssv(s.color); ctx.fill();
-        ctx.lineWidth = 2; ctx.strokeStyle = surf; ctx.stroke();
-      }
-    }
-  }
 }
 
 /* Correlation heat map: set({labels, codes, m}) — diverging (blue = positive, red = negative, neutral = surface color) */
@@ -344,86 +243,6 @@ class RadarChart {
   }
 }
 
-/* Daily bars with volume underneath: set({x:[date], o, h, l, c, v, xfmt, fmt, marks:[{i}]})
-   A bar is drawn as a candle when there is room (4px a day or more), otherwise as a high-low stroke coloured by the day's direction. */
-class CandleChart {
-  constructor(el) {
-    this.el = el; this.hi = -1; this.d = null;
-    this.cv = document.createElement('canvas'); el.appendChild(this.cv);
-    this.tip = document.createElement('div'); this.tip.className = 'tip'; el.appendChild(this.tip);
-    new ResizeObserver(() => this.draw()).observe(el);
-    this.cv.addEventListener('mousemove', (e) => this.onMove(e)); touchMove(this);
-    this.cv.addEventListener('mouseleave', () => { this.hi = -1; this.tip.style.display = 'none'; this.draw(); });
-  }
-  set(d) { this.d = d; this.hi = -1; this.tip.style.display = 'none'; this.draw(); }
-  onMove(e) {
-    const d = this.d, g = this.g; if (!d || !g) return;
-    const r = this.cv.getBoundingClientRect(), n = d.x.length;
-    const i = Math.max(0, Math.min(n - 1, Math.floor((e.clientX - r.left - g.l) / g.pw * n)));
-    if (i === this.hi) return;
-    this.hi = i; this.draw();
-    const fmt = d.fmt || ((v) => v.toFixed(1)), row = (k, v) => `<div class="r">${k}<b>${v}</b></div>`;
-    let prev = null; for (let j = i - 1; j >= 0; j--) if (d.c[j] != null) { prev = d.c[j]; break; }
-    const ch = d.c[i] != null && prev ? (d.c[i] / prev - 1) * 100 : null;
-    this.tip.innerHTML = `<div class="d">${d.x[i]}</div>` + (d.c[i] == null ? row('No trade', '') :
-      row('Open', fmt(d.o[i])) + row('High', fmt(d.h[i])) + row('Low', fmt(d.l[i])) + row('Close', fmt(d.c[i])) +
-      (ch == null ? '' : `<div class="r">Change<b style="color:${cssv(ch >= 0 ? '--pos' : '--neg')}">${(ch > 0 ? '+' : '') + ch.toFixed(2)}%</b></div>`) +
-      (d.v && d.v[i] != null ? row('Volume', (d.v[i] / 1e6).toFixed(2) + 'm') : '')) + (d.extra ? d.extra(i) : '');
-    this.tip.style.display = 'block';
-    const x = g.l + (i + 0.5) / n * g.pw, tw = this.tip.offsetWidth;
-    this.tip.style.left = (x + 14 + tw > g.w ? x - tw - 14 : x + 14) + 'px'; this.tip.style.top = '8px';
-  }
-  draw() {
-    const d = this.d; if (!d || !this.el.isConnected) return;
-    const { ctx, w, h } = setupCanvas(this.el, this.cv);
-    const n = d.x.length; if (!n) return;
-    let lo = Infinity, hi = -Infinity, vmax = 0;
-    for (let i = 0; i < n; i++) { if (d.h[i] != null && d.h[i] > hi) hi = d.h[i]; if (d.l[i] != null && d.l[i] < lo) lo = d.l[i]; if (d.v && d.v[i] > vmax) vmax = d.v[i]; }
-    if (!isFinite(lo)) return;
-    const pad = (hi - lo) * 0.05 || 1; lo -= pad; hi += pad;
-    const fmt = d.fmt || ((v) => v.toFixed(1)), tfmt = d.tfmt || fmt;
-    ctx.font = FONT;
-    const vh = vmax > 0 ? Math.round(h * 0.2) : 0, l = 6, t = 8, b = 20, ph = h - t - b - vh - (vh ? 6 : 0);
-    const { ticks } = niceTicks(lo, hi, Math.max(2, Math.floor(ph / 48)));
-    const r = Math.ceil(Math.max(...ticks.map((q) => ctx.measureText(tfmt(q)).width))) + 10, pw = w - l - r;
-    this.g = { l, pw, w };
-    const slot = pw / n, X = (i) => l + (i + 0.5) * slot, Y = (v) => t + (1 - (v - lo) / (hi - lo)) * ph;
-    const grid = cssv('--grid'), axis = cssv('--axis'), ink2 = cssv('--text2'), up = cssv('--pos'), dn = cssv('--neg');
-    ctx.lineWidth = 1; ctx.textBaseline = 'middle'; ctx.textAlign = 'left'; ctx.fillStyle = ink2;
-    for (const tk of ticks) { const y = Math.round(Y(tk)) + 0.5; ctx.strokeStyle = grid; ctx.beginPath(); ctx.moveTo(l, y); ctx.lineTo(l + pw, y); ctx.stroke(); ctx.fillText(tfmt(tk), l + pw + 6, y); }
-    const xf = d.xfmt || ((s) => s), nx = Math.max(2, Math.min(n, Math.floor(pw / 90)));
-    ctx.textBaseline = 'alphabetic';
-    for (let k = 0; k < nx; k++) {
-      const i = nx === 1 ? 0 : Math.round(k * (n - 1) / (nx - 1));
-      ctx.textAlign = k === 0 ? 'left' : k === nx - 1 ? 'right' : 'center';
-      ctx.fillText(xf(d.x[i]), k === 0 ? l : k === nx - 1 ? l + pw : X(i), h - 5);
-    }
-    if (this.hi >= 0) { ctx.fillStyle = grid; ctx.fillRect(l + this.hi * slot, t, Math.max(1, slot), h - t - b); }
-    const bw = slot >= 4 ? Math.max(2, Math.floor(slot * 0.66)) : 0, v0 = h - b;
-    let prev = null;
-    for (let i = 0; i < n; i++) {
-      if (d.c[i] == null || d.h[i] == null || d.l[i] == null) continue;
-      const o = d.o[i] == null ? d.c[i] : d.o[i], c = d.c[i], x = Math.round(X(i)) + 0.5;
-      const col = (bw ? c >= o : prev == null || c >= prev) ? up : dn;
-      ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1;
-      ctx.beginPath(); ctx.moveTo(x, Y(d.h[i])); ctx.lineTo(x, Y(d.l[i])); ctx.stroke();
-      if (bw) { const y0 = Y(Math.max(o, c)), y1 = Y(Math.min(o, c)); ctx.fillRect(Math.round(x - bw / 2), y0, bw, Math.max(1, y1 - y0)); }
-      if (vh && d.v[i] > 0) { const bh = Math.max(1, d.v[i] / vmax * vh); ctx.globalAlpha = 0.45; ctx.fillRect(Math.round(x - Math.max(1, bw || 1) / 2), v0 - bh, Math.max(1, bw || 1), bh); ctx.globalAlpha = 1; }
-      prev = c;
-    }
-    for (const mk of d.marks || []) {
-      if (mk.i < 0 || mk.i >= n) continue;
-      const x = Math.round(X(mk.i)) + 0.5, col = cssv(mk.color || '--warn');
-      ctx.strokeStyle = col; ctx.globalAlpha = 0.55; ctx.lineWidth = 1; ctx.setLineDash([3, 3]);
-      ctx.beginPath(); ctx.moveTo(x, t + 6); ctx.lineTo(x, t + ph); ctx.stroke(); ctx.setLineDash([]); ctx.globalAlpha = 1;
-      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x - 4, t); ctx.lineTo(x + 4, t); ctx.lineTo(x, t + 6); ctx.closePath(); ctx.fill();
-    }
-    if (vh) { ctx.strokeStyle = axis; ctx.beginPath(); ctx.moveTo(l, v0 + 0.5); ctx.lineTo(l + pw, v0 + 0.5); ctx.stroke(); }
-  }
-}
-
-/* Data for the factor-profile radar from an analysis result (used by the screen and the report).
-   Eight headline axes, neighbours chosen so related tilts sit next to each other. */
 const RADAR_FM = ['SIZE', 'BP', 'EY', 'ROE', 'GROWTH', 'MOM', 'BETA', 'RESVOL'];
 const RADAR_SIMPLE = ['size', 'value', 'ey', 'quality', 'dy', 'mom', 'beta', 'vol'];
 function factorRadar(a) {

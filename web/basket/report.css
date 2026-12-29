@@ -1,4 +1,4 @@
-/* BasketLab report (A4 portrait, for print/PDF). Palette: warm black + one red + muted teal/slate.
+/* EquityLab report (A4 portrait, for print/PDF). Palette: warm black + one red + muted teal/slate.
    The variable names charts.js reads (--accent etc.) are mapped onto this palette. Negative values are never red. */
 :root {
   --red: #CA2420; --red-strong: #C00000; --red-tint: #F8D0CF; --ink: #3E3A39; --note: #737374; --subhead: #868686;

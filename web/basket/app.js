@@ -1,4 +1,4 @@
-/* BasketLab — main app. The universe is fetched once at start-up; search / screening / build all run instantly on the client.
+/* EquityLab — main app. The universe is fetched once at start-up; search / screening / build all run instantly on the client.
    Only the analysis goes to the server (numpy). */
 'use strict';
 const $ = (s, r) => (r || document).querySelector(s);
@@ -27,15 +27,15 @@ const DEF = {
   sort: { k: 'w', d: -1 }, hview: 'trade', cmp: [], wdate: '',
 };
 let S = JSON.parse(JSON.stringify(DEF));
-try { const s = JSON.parse(localStorage.getItem('bl.state') || 'null'); if (s) S = Object.assign(S, s, { b: Object.assign(S.b, s.b || {}) }); } catch (e) { /* first run */ }
+try { const s = JSON.parse(localStorage.getItem('equitylab-basket-state') || 'null'); if (s) S = Object.assign(S, s, { b: Object.assign(S.b, s.b || {}) }); } catch (e) { /* first run */ }
 if (!S.v2) { S.atab = 'list'; S.v2 = 1; }          // the basket list became the first pane
-const persist = () => { try { localStorage.setItem('bl.state', JSON.stringify(S)); } catch (e) { /* quota */ } };
+const persist = () => { try { localStorage.setItem('equitylab-basket-state', JSON.stringify(S)); } catch (e) { /* quota */ } };
 let U = null, C = null, IX = {}, A = null, seq = 0, dirty = {}, holdQ = '', SAVED = [], REB = null;
 const HOLD_STEP = 80, ED_STEP = 150;          // long lists are drawn a screenful at a time; the rest is added as the list is scrolled
 let edN = ED_STEP, edStale = false;
 const SCR = {};                                // scroll position of each tab
 const COLL = new Intl.Collator('en');
-const TABS = ['ov', 'hold', 'exp', 'liq', 'risk', 'perf', 'reb', 'mkt', 'idea'];
+const TABS = ['ov', 'hold', 'risk', 'liq', 'perf', 'reb', 'idea'];
 const CH = {};
 const BW_SRC = { index_shares: 'index shares × close', topixweight_csv: 'JPX published CSV (price-adjusted)', mcap_proxy: 'mkt cap proxy (rough)' };
 
@@ -68,9 +68,8 @@ async function analyze() {
   if (res.error) { $('#st1').textContent = 'Error: ' + res.error; return; }
   A = res.empty ? null : res;
   $('#st1').innerHTML = res.empty ? '' : `Analysis <b>${res.ms.toFixed(1)} ms</b> · round trip <b>${(performance.now() - t0).toFixed(0)} ms</b>`;
-  renderWarn(res); renderDesc(); renderLegbar(); renderKpis(); dirty = { ov: 1, hold: 1, exp: 1, liq: 1, risk: 1, perf: 1, reb: 1 }; renderTab(); renderRail();
+  renderWarn(res); renderDesc(); renderLegbar(); renderKpis(); dirty = { ov: 1, hold: 1, liq: 1, risk: 1, perf: 1, reb: 1 }; renderTab(); renderRail();
   if (A && pendingOpt) { const q = pendingOpt; pendingOpt = null; window.runOptLink(q); }
-  if (A && pendingStock) { const c = pendingStock; pendingStock = null; openStock(c, A.rows.code.slice()); } else if (STK.code) openStock(STK.code);
 }
 
 // ───────── KPI / warnings ─────────
@@ -142,6 +141,7 @@ const cellBar = (v, max, hot) => `<span class="cb"><i class="${hot || ''}" style
 const card = (span, title, sub, body, lg) => `<div class="card ${span}"><h3>${title}${sub ? `<small>${sub}</small>` : ''}${lg || ''}</h3><div class="body">${body}</div></div>`;
 const xDate = (s) => s.slice(2, 7).replace('-', '/');
 const pct1 = (v) => v.toFixed(1) + '%';
+const line = (id, d) => Charts.line(document.getElementById(id), d);
 function chart(id, K) { const el = document.getElementById(id); if (!CH[id] || CH[id].el !== el) CH[id] = new K(el); return CH[id]; }
 const rowsOf = () => A.rows.code.map((_, i) => i);
 const bnName = () => A.bench_name;
@@ -229,7 +229,7 @@ function fmAttrDraw() {
   const a = m.attr, i0 = Math.max(0, a.series.total.findIndex((v) => v != null));       // draw only where factor returns exist
   const ser = attrSeries(a, attrMode).map((s) => Object.assign({}, s, { data: s.data.slice(i0) }));
   $('#attrLg').innerHTML = ser.map((s) => `<span><i style="background:var(${s.color})"></i>${esc(s.name)}</span>`).join('');
-  chart('ch_attr', LineChart).set({ x: A.bt.dates.slice(i0), xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: ser });
+  line('ch_attr', { x: A.bt.dates.slice(i0), xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: ser });
   const bk = bucketize(A.bt.dates, a.series, ['total', 'style', 'ind', 'spec', 'mkt']);
   chart('ch_attr_bar', StackedBar).set({ x: bk.x, total: bk.v.total, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: ATTR.map((q) => ({ name: q[1], color: q[2], data: bk.v[q[0]] })) });
   const sg = $('#attrSeg'); if (sg) sg.onclick = (e) => { const v = e.target.dataset.v; if (!v) return; attrMode = v; $$('button', sg).forEach((b) => b.classList.toggle('on', b.dataset.v === v)); fmAttrDraw(); };
@@ -262,7 +262,7 @@ const perfLegend = () => `<span class="lg">${perfSeries().slice().reverse().map(
 const CMP_MAX = 8, CMP_COL = ['--c4', '--c5', '--c6', '--warn'];          // the first four solid, the next four dotted
 let CMP = { key: null, items: [], dates: [], loading: null };
 const cmpLook = (i) => ({ color: CMP_COL[i % CMP_COL.length], dash: i < CMP_COL.length ? null : [2, 2] });
-const cmpKey = () => JSON.stringify([S.cmp, S.bench, +S.period, S.from || '', S.to || '', S.wat, mkKey()]);      // a compared basket's own weights date is in mkKey
+const cmpKey = () => JSON.stringify([S.cmp, S.bench, +S.period, S.from || '', S.to || '', S.wat, libKey()]);      // a compared basket's own weights date is in mkKey
 const cmpReady = () => CMP.key === cmpKey();
 function cmpItems() {               // lines that match the window on screen (none while a new window is still being fetched)
   if (!A || !cmpReady() || CMP.dates.length !== A.bt.dates.length) return [];
@@ -314,7 +314,7 @@ function lsCards() {
 }
 function lsDraw() {
   const l = A.bt.ls; if (!l || !document.getElementById('ch_ls')) return;
-  chart('ch_ls', LineChart).set({ x: A.bt.dates, xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: [{ name: 'Spread', color: '--c3', data: l.spread, width: 2, fill: true }] });
+  line('ch_ls', { x: A.bt.dates, xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: [{ name: 'Spread', color: '--c3', data: l.spread, width: 2, fill: true }] });
 }
 function liqData() {
   const c = A.liq_curve;
@@ -329,7 +329,7 @@ function mview(v) {
   document.body.dataset.m = v === 'main' ? 'main' : 'side';
   if (v !== 'main') setAtab(v);
   mnavSync();
-  try { sessionStorage.setItem('bl.m', v === 'main' ? 'main' : 'side'); } catch (e) { /* */ }
+  try { sessionStorage.setItem('equitylab-basket-m', v === 'main' ? 'main' : 'side'); } catch (e) { /* */ }
 }
 
 // ───────── Tab rendering ─────────
@@ -349,12 +349,11 @@ function renderTab() {
   const t = S.tab;
   $$('.view').forEach((v) => v.classList.toggle('on', v.id === 'v-' + t));
   const el = $('#v-' + t);
-  if (t === 'mkt') return vMkt(el);                     // not about the basket: works with an empty editor too
   if (t === 'idea') return vIdea(el);                   // ideas.js
   if (!A) { el.innerHTML = '<div class="empty">Enter stocks in the editor on the left, or create a basket with the builder</div>'; return; }
   if (!dirty[t]) return;
   dirty[t] = 0;
-  ({ ov: vOv, hold: vHold, exp: vExp, liq: vLiq, risk: vRisk, perf: vPerf, reb: vReb })[t](el);
+  ({ ov: vOv, hold: vHold, liq: vLiq, risk: vRisk, perf: vPerf, reb: vReb })[t](el);
 }
 
 const SIZE_SHORT = { 'TOPIX Core30': 'Core30', 'TOPIX Large70': 'Large70', 'TOPIX Mid400': 'Mid400', 'TOPIX Small 1': 'Small 1', 'TOPIX Small 2': 'Small 2', 'TOPIX Other': 'Other' };
@@ -384,7 +383,7 @@ function vOv(el) {
       `<table><thead><tr><th>Code</th><th>Name</th><th>Sector</th><th class="n">Weight</th><th class="n">vs bench</th><th class="n">%ADV</th><th class="n">1M</th><th class="n">Risk<br>contrib%</th><th class="n">Period<br>contrib</th></tr></thead><tbody>${ord.map((i) =>
         `<tr data-code="${R.code[i]}"><td class="code">${R.code[i]}</td><td class="nm" title="${esc(R.name[i])}">${esc(R.name[i])}</td><td class="dim nm">${esc(R.sector[i])}</td><td class="n">${f(R.w[i], 2)}%${cellBar(R.w[i], wmax, R.w[i] < 0 ? 'neg' : '')}</td><td class="n ${cls(R.aw[i])}">${fs(R.aw[i], 2)}</td><td class="n">${f(R.padv[i], 1)}%</td><td class="n ${cls(R.r1m[i])}">${fs(R.r1m[i], 1)}</td><td class="n">${f(R.rc[i], 1)}</td><td class="n ${cls(R.contrib[i])}">${fs(R.contrib[i], 2)}</td></tr>`).join('')}</tbody></table>`) +
     card('c4', 'Liquidity and risk', 'the tail names', `<div class="stats">${st.map((x) => `<span>${x[0]}</span><b>${x[1]}</b>`).join('')}</div>`);
-  chart('ch_ov_perf', LineChart).set(perfData());
+  line('ch_ov_perf', perfData());
   chart('ch_radar', RadarChart).set(radarData());
 }
 
@@ -533,7 +532,7 @@ function vLiq(el) {
     card('c4', 'Execution cost estimate', `spread/2 + ${A.params.impact_k}·σ·√(Q/ADV)`, `<div class="stats">${st.map((s) => `<span>${s[0]}</span><b>${s[1]}</b>`).join('')}</div>`) +
     card('c12', 'Least liquid names', 'top 40 by %ADV', `<div class="tw" style="max-height:none"><table><thead><tr><th>Code</th><th>Name</th><th>Sector</th><th class="n">Notional (¥mn)</th><th class="n">Weight%</th><th class="n">ADV (¥bn)</th><th class="n">%ADV</th><th class="n">Days to complete</th><th class="n">Sprd bp</th><th class="n">Impact bp</th><th class="n">Cost bp</th><th class="n">Cost (¥k)</th></tr></thead><tbody>${ord.map((i) =>
       `<tr data-code="${R.code[i]}"><td class="code">${R.code[i]}</td><td class="nm" title="${esc(R.name[i])}">${esc(R.name[i])}</td><td class="dim">${esc(R.sector[i])}</td><td class="n">${f(R.notional[i] / 1e6, 1)}</td><td class="n">${f(R.w[i], 2)}</td><td class="n">${f(R.adv[i], 2)}</td><td class="n">${f(R.padv[i], 1)}${cellBar(R.padv[i], Math.max(part, 1) * 3, R.padv[i] > part * 3 ? 'hot' : R.padv[i] > part ? 'mid' : '')}</td><td class="n">${f(R.days[i], 1)}</td><td class="n dim">${f(R.spread[i], 1)}</td><td class="n">${f(R.impact[i], 1)}</td><td class="n">${f(R.cost[i], 1)}</td><td class="n">${f(R.cost_jpy[i] / 1e3, 0)}</td></tr>`).join('')}</tbody></table></div>`);
-  chart('ch_liq', LineChart).set(liqData());
+  line('ch_liq', liqData());
 }
 
 // Scenarios, tail risk and hedge (Risk tab)
@@ -604,6 +603,10 @@ async function vReb(el) {
 }
 
 function vRisk(el) {
+  el.innerHTML = '<div class="vsub" id="vx1"></div><div class="vsub" id="vx2"></div>';
+  vExp($('#vx1')); vRiskBody($('#vx2'));
+}
+function vRiskBody(el) {
   const R = A.rows, k = A.kpi;
   const ord = rowsOf().sort((a, b) => Math.abs(R.rc[b]) - Math.abs(R.rc[a])).slice(0, 15), max = Math.max(1, ...ord.map((i) => Math.max(Math.abs(R.rc[i]), Math.abs(R.w[i]))));
   const st = [['Est. volatility (ann.)', f(k.vol, 2) + ' %'], [`Beta (vs ${bnName()})`, f(k.beta, 3)], ['Tracking error', f(k.te, 2) + ' %'],
@@ -621,58 +624,7 @@ function vRisk(el) {
   chart('ch_corr', HeatMap).set(A.corr);
 }
 
-// Market tab: factor returns (what has been paying) and how the stored baskets relate (which ones are the same bet)
-let MK = null, mkSort = 'm1', mkBusy = false;
-const heat = (v, mx) => fxBg(v == null ? null : v * 2.5 / (mx || 1));
-const mkKey = () => U.version + '|' + SAVED.map((b) => b.id + (b.version || '') + (b.updated || '')).join(',');
-async function vMkt(el) {
-  if (!MK || MK._v !== mkKey()) {
-    if (mkBusy) return; mkBusy = true;
-    if (!MK) el.innerHTML = '<div class="empty">Loading …</div>';
-    try { MK = await (await fetch('api/market')).json(); } catch (e) { mkBusy = false; el.innerHTML = '<div class="empty">Cannot reach the server</div>'; return; }
-    mkBusy = false;
-    MK._v = mkKey();
-    if (S.tab !== 'mkt') return;
-  }
-  const F = MK.factors, B = MK.baskets, W = [['d1', '1D'], ['w1', '1W'], ['m1', '1M'], ['m3', '3M'], ['all', F ? F.n + 'd' : 'All']];
-  const ftab = (rows, first) => {
-    const mx = {}; W.forEach(([k]) => (mx[k] = Math.max(0.01, ...rows.map((x) => Math.abs(x[k] || 0)))));
-    const ord = rows.slice().sort((a, b) => (b[mkSort] || 0) - (a[mkSort] || 0));
-    return `<div class="tw" style="max-height:none"><table class="mk"><thead><tr><th>${first}</th>${W.map(([k, t]) => `<th class="n s ${mkSort === k ? 'desc' : ''}" data-mk="${k}">${t}</th>`).join('')}<th class="n" title="Annualized volatility of the factor's daily return">Vol%</th></tr></thead><tbody>${ord.map((x) =>
-      `<tr><td title="${esc(x.desc || '')}">${esc(x.name)}</td>${W.map(([k]) => `<td class="fx" style="${heat(x[k], mx[k])}">${x[k] == null ? '–' : fs(x[k], 2)}</td>`).join('')}<td class="n dim">${f(x.vol, 1)}</td></tr>`).join('')}</tbody></table></div>`;
-  };
-  const tag = F && F.prelim ? ` <span class="tag w" title="Factor model estimated from ${F.n} business days">Indicative</span>` : '';
-  let h = '';
-  if (F) {
-    h += `<div class="c7" style="display:grid;gap:10px;align-content:start">` +
-      card('', 'Style factor returns' + tag, `${F.first} – ${F.last} · %, sum of daily returns · return of +1σ exposure to the style, other exposures zero · click a period to sort`, ftab(F.styles, 'Style') +
-        (F.mkt ? `<div class="note">Market factor: 1D ${fs(F.mkt.d1, 2)} · 1W ${fs(F.mkt.w1, 2)} · 1M ${fs(F.mkt.m1, 2)} · 3M ${fs(F.mkt.m3, 2)} · ${F.n}d ${fs(F.mkt.all, 2)}%</div>` : '')) +
-      card('', 'Cumulative style returns', `the six largest moves over ${W.find((w) => w[0] === mkSort)[1]} · %`, '<div class="lg2" id="mkLg"></div><div class="chart" id="ch_mk" style="height:300px"></div>') + '</div>' +
-      card('c5', 'Industry factor returns' + tag, 'TSE-33 · % · net of market and styles', ftab(F.inds, 'Industry'));
-  } else h += card('c12', 'Factor returns', '', '<span class="dim">The factor model is not connected</span>');
-  if (B && B.corr) {
-    const R = B.rows, mxw = {}; ['w1', 'm1', 'm3'].forEach((k) => (mxw[k] = Math.max(0.01, ...R.map((x) => Math.abs(x[k] || 0)))));
-    const pl = (list) => `<table class="mk"><thead><tr><th>Basket</th><th>Basket</th><th class="n">Corr.</th><th class="n" title="Weight held in common, same side, % of gross">Overlap%</th></tr></thead><tbody>${list.map((p) =>
-      `<tr><td class="lnk" data-bk="${esc(p.ai)}">${esc(p.a)}</td><td class="lnk" data-bk="${esc(p.bi)}">${esc(p.b)}</td><td class="fx" style="${heat(p.c, 1)}">${fs(p.c, 2)}</td><td class="n dim">${f(p.ov, 0)}</td></tr>`).join('')}</tbody></table>`;
-    h += card('c7', 'Baskets: correlation of active returns', `${R.length} stored baskets · last ${B.look} days · active = return minus net exposure × TOPIX`, `<div class="chart" id="ch_mkc" style="height:${Math.min(640, 70 + R.length * 26)}px"></div>`) +
-      `<div class="c5" style="display:grid;gap:10px;align-content:start">` +
-      card('', 'Most alike', 'the same bet under two names · high correlation with little overlap = the same factors through different stocks', pl(B.alike)) +
-      card('', 'Most opposite', 'they offset each other', pl(B.opposite)) + '</div>' +
-      card('c12', 'Basket scoreboard', `active return vs TOPIX, % · tracking error annualized · nearest / most opposite = by correlation of active returns · click a name to open it`,
-        `<div class="tw" style="max-height:none"><table class="mk"><thead><tr><th>Basket</th><th class="n">Names</th><th class="n">TE%</th><th class="n">1W</th><th class="n">1M</th><th class="n">3M</th><th>Nearest</th><th class="n">Corr.</th><th class="n">Overlap%</th><th>Most opposite</th><th class="n">Corr.</th></tr></thead><tbody>${R.slice().sort((a, b) => (b.m1 || 0) - (a.m1 || 0)).map((x) =>
-          `<tr><td class="lnk" data-bk="${esc(x.id)}"><b>${esc(x.name)}</b>${x.ls ? ' <span class="dim">L/S</span>' : ''}</td><td class="n dim">${x.n}</td><td class="n">${f(x.te, 1)}</td>${['w1', 'm1', 'm3'].map((k) => `<td class="fx" style="${heat(x[k], mxw[k])}">${fs(x[k], 2)}</td>`).join('')}<td class="dim">${esc(x.near)}</td><td class="n">${fs(x.near_c, 2)}</td><td class="n dim">${f(x.near_ov, 0)}</td><td class="dim">${esc(x.far)}</td><td class="n">${fs(x.far_c, 2)}</td></tr>`).join('')}</tbody></table></div>`);
-  } else h += card('c12', 'Baskets', '', '<span class="dim">Store at least two baskets to compare them</span>');
-  el.innerHTML = h;
-  $$('th[data-mk]', el).forEach((th) => (th.onclick = () => { mkSort = th.dataset.mk; vMkt(el); }));
-  $$('[data-bk]', el).forEach((td) => (td.onclick = () => { setTab('ov'); pickBasket(td.dataset.bk); }));
-  if (F) {
-    const top = F.styles.slice().sort((a, b) => Math.abs(b[mkSort] || 0) - Math.abs(a[mkSort] || 0)).slice(0, PAL.length);
-    $('#mkLg').innerHTML = top.map((x, i) => `<span><i style="background:var(${PAL[i]})"></i>${esc(x.name)}</span>`).join('');
-    chart('ch_mk', LineChart).set({ x: F.dates, xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + '%', tfmt: (v) => v.toFixed(0), series: top.map((x, i) => ({ name: x.name, color: PAL[i], data: x.s, width: 1.8 })) });
-  }
-  if (B && B.corr) chart('ch_mkc', HeatMap).set({ labels: B.rows.map((x) => x.name), codes: B.rows.map((x) => x.name.slice(0, 9)), m: B.corr });
-}
-
+const libKey = () => U.version + '|' + SAVED.map((b) => b.id + (b.version || '') + (b.updated || '')).join(',');
 function vPerf(el) {
   const R = A.rows, b = A.bt, k = A.kpi;
   const ord = rowsOf().sort((x, y) => R.contrib[y] - R.contrib[x]);
@@ -692,13 +644,13 @@ function vPerf(el) {
     card('c6', 'Drawdown', '%', '<div class="chart sm" id="ch_dd"></div>') +
     fmAttrCards() +
     card('c6', 'Top contributors', 'period · %pt', cl(best)) + card('c6', 'Bottom contributors', 'period · %pt', worst.length ? cl(worst) : '<span class="dim">–</span>');
-  chart('ch_perf', LineChart).set(perfData(true));
+  line('ch_perf', perfData(true));
   const bar = $('.cmpbar', el);
   bar.onclick = (e) => { const t = e.target.closest('[data-rm]'); if (t) cmpSet(t.dataset.rm === '*' ? [] : S.cmp.filter((id) => id !== t.dataset.rm)); };
   const add = $('#cmpAdd', el); if (add) add.onchange = () => { if (add.value) cmpSet(S.cmp.concat([add.value])); };
-  chart('ch_ex', LineChart).set({ x: b.dates, xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: [{ name: 'Excess', color: '--accent', data: b.ex, width: 2, fill: true }] });
+  line('ch_ex', { x: b.dates, xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + 'pt', tfmt: (v) => v.toFixed(0), series: [{ name: 'Excess', color: '--accent', data: b.ex, width: 2, fill: true }] });
   fmAttrDraw(); lsDraw();
-  chart('ch_dd', LineChart).set({ x: b.dates, xfmt: xDate, base: 0, fmt: (v) => v.toFixed(2) + '%', tfmt: (v) => v.toFixed(0) + '%', series: [{ name: 'Drawdown', color: '--neg', data: b.dd, width: 1.5, fill: true }] });
+  line('ch_dd', { x: b.dates, xfmt: xDate, base: 0, fmt: (v) => v.toFixed(2) + '%', tfmt: (v) => v.toFixed(0) + '%', series: [{ name: 'Drawdown', color: '--neg', data: b.dd, width: 1.5, fill: true }] });
 }
 
 // ───────── Editor ─────────
@@ -937,7 +889,7 @@ function initIO() {
   };
   $('#btnReport').onclick = () => {
     if (!A) return toast('Basket is empty');
-    try { localStorage.setItem('bl.report', JSON.stringify({ name: S.name || 'Basket', req: reqBody(), pitch: currentPitch() })); } catch (e) { return toast('Could not open the report'); }   // a basket opened from Ideas keeps its pitch page
+    try { localStorage.setItem('equitylab-basket-report', JSON.stringify({ name: S.name || 'Basket', req: reqBody(), pitch: currentPitch() })); } catch (e) { return toast('Could not open the report'); }   // a basket opened from Ideas keeps its pitch page
     window.open('report.html', '_blank');
   };
   $('#btnCopy').onclick = async () => {
@@ -1076,7 +1028,7 @@ async function openBasket(id, version) {
 // ───────── Basket list (left pane) ─────────
 // SUMM: one summary per stored basket (server: /api/baskets/summary, always vs TOPIX over one year).
 // LOADED: which stored basket the editor holds, and what it looked like when opened, so edits can be told apart.
-let SUMM = {}, DRAFT = null, pendingStock = null, pendingOpt = null, setAtab = () => {};
+let SUMM = {}, DRAFT = null, pendingOpt = null, setAtab = () => {};
 const RAIL = { q: '', sort: 'name' }, LOADED = { id: null, sig: '' };
 const sig = () => JSON.stringify([S.unit, S.unit === 'weight' ? +S.notional || 0 : 0, S.rows.filter((r) => r.c).map((r) => [r.c, String(r.v == null ? '' : r.v)]), asofOf()]);
 const isDirty = () => (LOADED.id == null ? S.rows.some((r) => r.c) : sig() !== LOADED.sig);
@@ -1132,122 +1084,16 @@ function initRail() {
   $('#railNew').onclick = () => { if (isDirty()) DRAFT = stash(); LOADED.id = null; LOADED.sig = ''; if (S.wat === 'date') S.wat = 'latest'; setRows([], 'weight', ''); setAtab('edit'); $('#q').focus(); };
 }
 
-// ───────── Single-stock panel (server: /api/stock) ─────────
-// Opens from any element that carries data-code. ‹ › step through the list the name was clicked in.
-const STK = { code: null, list: [], d: null, seq: 0, pview: 'rel' };
-async function openStock(code, list) {
-  if (!code) return;
-  STK.code = code; if (list && list.length) STK.list = list;
-  $('#stk').classList.add('on');
-  if (!STK.d || STK.d.code !== code) { const j = IX[code]; $('#stkTitle').innerHTML = `<b>${esc(code)}</b>${j == null ? '' : esc(C.name[j])}<small>Loading …</small>`; }
-  const my = ++STK.seq, d = await post('api/stock', { code, bench: S.bench, period: +S.period });
-  if (my !== STK.seq || STK.code !== code) return;
-  if (d.error) { $('#stkBody').innerHTML = `<div class="empty" style="padding:40px 0">${esc(d.error)}</div>`; return; }
-  STK.d = d; renderStock();
-}
-function closeStock() { $('#stk').classList.remove('on'); STK.code = null; STK.seq++; }
-function stockNav(dir) { const n = STK.list.length, i = STK.list.indexOf(STK.code); if (n < 2 || i < 0) return; openStock(STK.list[(i + dir + n) % n]); }
-function renderStock() {
-  const d = STK.d, R = A && A.rows, i = R ? R.code.indexOf(d.code) : -1, pos = STK.list.indexOf(d.code), m = FM();
-  $('#stkTitle').innerHTML = `<b>${esc(d.code)}</b>${esc(d.name)}<small>${esc(d.sector)} · ${esc(d.size)} · ${esc(d.segment)}${pos >= 0 && STK.list.length > 1 ? ` · ${pos + 1} of ${STK.list.length}` : ''}</small>`;
-  const K = (t, v, c) => `<div><span>${t}</span><b class="${c || ''}">${v}</b></div>`;
-  const strip = (i >= 0
-    ? K('Weight', f(R.w[i], 2) + '%') + K('Active', fs(R.aw[i], 2) + 'pt', cls(R.aw[i])) + K('Notional', yen(R.notional[i])) + K('%ADV', f(R.padv[i], 1) + '%') + K('Days to trade', f(R.days[i], 1)) +
-      K('Est. cost', f(R.cost[i], 0) + ' bp') + K('Risk contrib', f(R.rc[i], 1) + '%') + K('Period contrib', fs(R.contrib[i], 2) + 'pt', cls(R.contrib[i]))
-    : K('In the basket', 'Not held') + K(`${esc(d.bench_w)} weight`, d.bw ? f(d.bw, 2) + '%' : '–')) +
-    K('Price', '¥' + f(d.px, d.px < 1000 ? 1 : 0)) + K('ADV (20d)', yen(d.adv20 == null ? null : d.adv20 * 1e9));
-  const H = (t, sub) => `<h4>${t}${sub ? `<small>${sub}</small>` : ''}</h4>`;
-  const rr = d.rets, rrow = (t, k, sg) => `<tr><td>${t}</td>${rr.map((x) => `<td class="n ${cls(x[k])}">${x[k] == null ? '–' : fs(x[k], 1)}</td>`).join('')}</tr>`;
-  const retT = `<table><thead><tr><th>%</th>${rr.map((x) => `<th class="n">${x.k}</th>`).join('')}</tr></thead><tbody>${rrow(esc(d.code), 'p')}${rrow(esc(d.bench), 'b')}${d.sector_bench ? rrow(esc(d.sector_bench), 's') : ''}${rrow('vs ' + esc(d.bench), 'a')}${d.sector_bench ? rrow('vs sector', 'as_') : ''}</tbody></table>`;
-  const cv = (c, v) => (v == null ? '–' : c.unit === 'jpy' ? yen(v) : f(v, c.d) + (c.unit === '%' ? '%' : ''));
-  const chT = `<table><thead><tr><th></th><th class="n">${esc(d.code)}</th><th class="n">Sector median</th><th class="n">Rank in sector</th></tr></thead><tbody>${d.chars.map((c) =>
-    `<tr><td>${esc(c.name)}</td><td class="n"><b>${cv(c, c.v)}</b></td><td class="n dim">${cv(c, c.med)}</td><td class="n">${c.pct == null ? '–' : f(c.pct, 0) + cellBar(c.pct, 100)}</td></tr>`).join('')}</tbody></table>`;
-  let sty = `<div class="note" style="border:0;margin:0;padding:0">${esc(d.fm_note || '')}</div>`, dec = '', risk = '';
-  if (d.styles) {
-    const bm = {}; if (m) m.styles.forEach((x) => (bm[x.key] = x));
-    const mx = Math.max(1, ...d.styles.map((x) => Math.abs(x.x || 0)));
-    sty = `<div class="bars" style="grid-template-columns:minmax(120px,1fr) 1.3fr 46px 46px 46px"><div class="h">Style</div><div class="h"></div><div class="h n">${esc(d.code)}</div><div class="h n">Sector</div><div class="h n">${BK()}</div>${d.styles.map((x) =>
-      `<div class="l" title="${esc(x.desc)}">${esc(x.name)}</div>${dv(x.x, mx)}<div class="n ${cls(x.x)}">${fs(x.x, 2)}</div><div class="n dim">${x.s == null ? '–' : fs(x.s, 2)}</div><div class="n dim">${bm[x.key] ? fs(bm[x.key].p, 2) : '–'}</div>`).join('')}</div>`;
-  }
-  if (d.risk) {
-    const r = d.risk;
-    risk = `<div class="stats"><span>Total volatility (model, ann.)</span><b>${f(r.total, 1)} %</b><span>&nbsp;&nbsp;from factors</span><b>${f(r.factor, 1)} %</b><span>&nbsp;&nbsp;stock-specific</span><b>${f(r.spec, 1)} % · ${f(r.spec_share, 0)}% of variance</b></div>`;
-  }
-  if (d.decomp) {
-    const q = d.decomp, col = (v) => `<td class="n ${cls(v)}">${fs(v, 2)}</td>`, smx = Math.max(0.01, ...q.styles.map((x) => Math.abs(x.v)));
-    dec = `<table><thead><tr><th>%</th><th class="n">Return</th><th class="n">Market</th><th class="n">Industry</th><th class="n">Style</th><th class="n">Specific</th></tr></thead><tbody>${q.wins.map((w) =>
-      `<tr><td>${w.k === 'Window' ? `${w.n} days` : w.k}</td><td class="n"><b>${fs(w.total, 2)}</b></td>${col(w.mkt)}${col(w.ind)}${col(w.style)}${col(w.spec)}</tr>`).join('')}</tbody></table>
-      <div class="lg2" id="stkDcLg" style="margin-top:8px"></div><div class="chart" id="ch_stk_dc" style="height:170px"></div>
-      ${q.styles.length ? `<div class="bars" style="grid-template-columns:minmax(120px,1fr) 1.3fr 52px;margin-top:8px"><div class="h">Largest style contributions, ${q.n} days</div><div class="h"></div><div class="h n">%</div>${q.styles.map((x) => `<div class="l">${esc(x.name)}</div>${dv(x.v, smx)}<div class="n ${cls(x.v)}">${fs(x.v, 2)}</div>`).join('')}</div>` : ''}`;
-  }
-  const tag = d.risk && d.risk.prelim ? ` <span class="tag w" title="Factor model estimated from ${d.risk.n_days} business days">Indicative</span>` : '';
-  const peers = d.peers.length ? `<table><thead><tr><th>Code</th><th>Name</th><th class="n">Mkt cap<br>¥bn</th><th class="n">1M%</th><th class="n">3M%</th><th class="n">B/P</th><th class="n">Div<br>yld%</th><th class="n">β</th></tr></thead><tbody>${d.peers.map((x) =>
-    `<tr data-code="${x.code}"><td class="code">${x.code}</td><td class="nm" title="${esc(x.name)}">${esc(x.name)}</td><td class="n">${f(x.mcap, 0)}</td><td class="n ${cls(x.r1m)}">${fs(x.r1m, 1)}</td><td class="n ${cls(x.r3m)}">${fs(x.r3m, 1)}</td><td class="n">${f(x.bp, 2)}</td><td class="n">${f(x.dy, 1)}</td><td class="n">${f(x.beta, 2)}</td></tr>`).join('')}</tbody></table>` : '';
-  const ev = d.events || [], evAt = {}; ev.forEach((e) => (evAt[e.i] = e));
-  const eps = (e) => (e.act == null ? '–' : f(e.act, 1) + (e.exp == null ? '' : ` <span class="dim">vs ${f(e.exp, 1)}</span>`));
-  const evT = ev.length ? H('Earnings', `▼ on the chart · reaction = the first session that could trade on it · vs ${esc(d.bench)}`) +
-    `<table><thead><tr><th>Announced</th><th>Period</th><th class="n" title="Actual EPS vs the estimate at the announcement">EPS vs est.</th><th class="n">Reaction day</th><th class="n">Return%</th><th class="n">vs bench</th></tr></thead><tbody>${ev.slice().reverse().map((e) =>
-      `<tr><td>${e.date} <span class="dim">${e.t || ''}</span></td><td class="dim">${esc(e.per)}</td><td class="n">${eps(e)}</td><td class="n dim">${e.day === e.date ? 'same day' : e.day.slice(5)}</td><td class="n ${cls(e.r)}">${fs(e.r, 1)}</td><td class="n ${cls(e.x)}"><b>${fs(e.x, 1)}</b></td></tr>`).join('')}</tbody></table>` : '';
-  const bars = d.ohlc && STK.pview === 'bar', o = d.ohlc && d.ohlc.stats, px = (v) => (v == null ? '–' : '¥' + f(v, v < 1000 ? 1 : 0));
-  const pseg = d.ohlc ? `<span class="seg" id="stkPv" style="margin-left:auto"><button data-v="rel" class="${bars ? '' : 'on'}">Relative</button><button data-v="bar" class="${bars ? 'on' : ''}">Bars</button></span>` : '';
-  const lg = bars ? '' : `<div class="lg2" style="margin:0 0 4px"><span><i style="background:var(--accent)"></i>${esc(d.code)}</span><span><i style="background:var(--bench)"></i>${esc(d.bench)}</span>${d.s ? `<span title="${d.sector_official ? 'Official TOPIX-33 sector index' : 'Built from the TOPIX constituents of the sector at current weights'}"><i style="background:var(--c2)"></i>${esc(d.sector_bench)}</span>` : ''}</div>`;
-  const rng = o ? `<div class="stats" style="margin-top:6px"><span>Window high</span><b>${px(o.high)} <span class="dim">${o.high_date.slice(5)}</span> · ${fs(o.off_high, 1)}%</b><span>Window low</span><b>${px(o.low)} <span class="dim">${o.low_date.slice(5)}</span> · ${fs(o.off_low, 1)}%</b><span title="0 = at the window low, 100 = at the window high">Position in range</span><b>${f(o.pos, 0)}%</b><span title="Latest session against the average of the 20 sessions before it">Volume</span><b>${o.vol == null ? '–' : f(o.vol / 1e6, 2) + 'm sh'}${o.vol_ratio == null ? '' : ` · ${f(o.vol_ratio, 2)}× 20d avg`}</b></div>` : '';
-  // Quarterly results (JPY bn), consensus and payouts: present only when the database has them for this name
-  const yy = (v, u) => `<td class="n ${cls(v)}">${v == null ? '–' : fs(v, 1) + (u || '')}</td>`, nn = (v, k) => `<td class="n">${v == null ? '–' : f(v, k)}</td>`;
-  const fin = d.fin ? H('Quarterly results', `JPY bn · YoY = against the same quarter a year earlier${d.fin.ttm_eps == null ? '' : ` · trailing 12m EPS ¥${f(d.fin.ttm_eps, 1)}`}`) +
-    `<table><thead><tr><th>Quarter</th><th class="n">Sales</th><th class="n">YoY%</th><th class="n">Op. margin%</th><th class="n">YoY pt</th><th class="n">Net income</th><th class="n">YoY%</th><th class="n">EPS ¥</th><th class="n">ROE%</th></tr></thead><tbody>${d.fin.rows.map((q) =>
-      `<tr><td title="Announced ${q.ann || '–'}">${q.per.slice(0, 7)}</td>${nn(q.sales, q.sales != null && Math.abs(q.sales) < 100 ? 1 : 0)}${yy(q.sales_yoy)}${nn(q.opm, 1)}${yy(q.opm_chg)}<td class="n ${q.ni < 0 ? 'dn' : ''}">${q.ni == null ? '–' : f(q.ni, Math.abs(q.ni) < 100 ? 1 : 0)}</td>${yy(q.ni_yoy)}${nn(q.eps, 1)}${nn(q.roe, 1)}</tr>`).join('')}</tbody></table>` : '';
-  const e = d.est, erow = (t, v, a, b) => `<tr><td>${t}</td><td class="n"><b>${v}</b></td>${yy(a, '%')}${yy(b, '%')}</tr>`;
-  const est = e ? H('Consensus', `next fiscal year blend (1BF) · as of ${e.asof}${e.n_eps ? ` · ${f(e.n_eps, 0)} EPS estimates` : ''}`) +
-    `<table><thead><tr><th></th><th class="n">Now</th><th class="n">4w revision</th><th class="n">13w revision</th></tr></thead><tbody>${erow('EPS', e.eps == null ? '–' : '¥' + f(e.eps, 1), e.eps_4w, e.eps_13w)}${erow('Sales', e.sales == null ? '–' : '¥' + f(e.sales, 0) + 'bn', e.sales_4w, e.sales_13w)}${erow('Target price', px(e.tp), e.tp_4w, e.tp_13w)}</tbody></table>
-    <div class="stats" style="margin-top:6px"><span>Forward P/E</span><b>${f(e.pe, 1)}</b><span>Upside to target</span><b class="${cls(e.upside)}">${e.upside == null ? '–' : fs(e.upside, 1) + '%'}</b><span title="Bloomberg consensus rating: 5 = buy, 3 = hold, 1 = sell">Rating (1–5)</span><b>${f(e.rating, 2)}${e.n_rec ? ` <span class="dim">· ${f(e.n_rec, 0)} analysts</span>` : ''}</b><span title="Consensus EPS two fiscal years ahead (2BF) against one year ahead (1BF)">EPS growth, next year</span><b class="${cls(e.growth)}">${e.growth == null ? '–' : fs(e.growth, 1) + '%'}</b></div>` +
-    (e.dates.length >= 2 ? `<div class="lg2" style="margin-top:8px"><span><i style="background:var(--accent)"></i>Price</span><span><i style="background:var(--c2)"></i>Consensus EPS</span><span><i style="background:var(--c3)"></i>Target price</span><span class="dim">weekly · start = 100</span></div><div class="chart" id="ch_stk_est" style="height:150px"></div>` : '') : '';
-  const p = d.payout, pay = p ? H('Dividends and buybacks', 'per share · buybacks in JPY bn as reported') +
-    `<div class="stats"><span>Dividends, last 12m</span><b>${p.dps_12m == null ? '–' : '¥' + f(p.dps_12m, 1)}${p.yld_12m == null ? '' : ` · ${f(p.yld_12m, 2)}%`}</b><span>Indicated yield</span><b>${p.yld_ind == null ? '–' : f(p.yld_ind, 2) + '%'}</b><span>Next ex-date</span><b>${p.next_ex || '–'}</b><span title="Sum of the amounts reported in the last 12 months, against today's market cap">Buybacks, last 12m</span><b>${p.bb_12m == null ? '–' : '¥' + f(p.bb_12m, 1) + 'bn'}${p.bb_yld == null ? '' : ` · ${f(p.bb_yld, 2)}% of mkt cap`}</b></div>` +
-    `<div class="two">${p.div.length ? `<table><thead><tr><th>Ex-date</th><th>Type</th><th class="n">¥ / share</th></tr></thead><tbody>${p.div.map((x) => `<tr title="Announced ${x.decl || '–'}"><td>${x.ex}${x.next ? ' <span class="tag">ahead</span>' : ''}</td><td class="dim">${esc(x.sub)}</td><td class="n">${f(x.v, x.v % 1 ? 1 : 0)}</td></tr>`).join('')}</tbody></table>` : '<div></div>'}` +
-    `${p.buyback.length ? `<table><thead><tr><th>Buyback reported</th><th>Type</th><th class="n">¥bn</th></tr></thead><tbody>${p.buyback.map((x) => `<tr><td>${x.date}</td><td class="dim">${esc(x.sub)}</td><td class="n">${f(x.v, x.v < 10 ? 2 : 1)}</td></tr>`).join('')}</tbody></table>` : '<div></div>'}</div>` : '';
-  $('#stkBody').innerHTML = `<div class="strip">${strip}</div>` +
-    `<h4>Price<small>${d.dates[0]} – ${d.dates[d.dates.length - 1]} · ${bars ? 'daily bars, split-adjusted · volume below' : 'start = 100'}</small>${pseg}</h4>${lg}<div class="chart" id="ch_stk" style="height:${bars ? 260 : 200}px"></div>` +
-    (d.turn && !bars ? `<div class="chart" id="ch_stk_to" style="height:74px"></div>` : '') + rng +
-    H('Returns') + retT + evT + fin + est + pay +
-    H('Why it moved' + tag, d.decomp ? `${d.decomp.first} – ${d.decomp.last} · sum of daily returns${d.decomp.partial ? ' · only where factor returns exist' : ''}` : '') + (dec || `<div class="dim">${esc(d.fm_note || 'No factor returns in this window')}</div>`) +
-    H('Style exposures' + tag, 'σ · cap-weighted market average = 0') + sty + risk +
-    H('Characteristics', `rank among ${d.n_peers} names in ${esc(d.sector)} · 100 = highest`) + chT +
-    (peers ? H('Largest sector peers', 'click to open') + peers : '');
-  const evTip = (i) => (evAt[i] ? `<div class="r" style="color:var(--warn)">Earnings ${esc(evAt[i].per)}<b>${fs(evAt[i].r, 1)}%</b></div>` : '');
-  if ($('#stkPv')) $('#stkPv').onclick = (ev_) => { const v = ev_.target.dataset.v; if (!v || v === STK.pview) return; STK.pview = v; const top = $('#stkBody').scrollTop; renderStock(); $('#stkBody').scrollTop = top; };
-  if (bars) chart('ch_stk', CandleChart).set({ x: d.dates, xfmt: xDate, o: d.ohlc.o, h: d.ohlc.h, l: d.ohlc.l, c: d.ohlc.c, v: d.ohlc.v, fmt: (v) => f(v, v < 1000 ? 1 : 0), tfmt: (v) => f(v, 0), marks: ev.map((x) => ({ i: x.i })), extra: evTip });
-  else chart('ch_stk', LineChart).set({ x: d.dates, xfmt: xDate, base: 100, fmt: (v) => v.toFixed(1), tfmt: (v) => v.toFixed(0), marks: ev.map((e) => ({ i: e.i })),
-    extra: (i) => (evAt[i] ? `<div class="r" style="color:var(--warn)">Earnings ${esc(evAt[i].per)}<b>${fs(evAt[i].r, 1)}%</b></div>` : ''),
-    series: [{ name: d.bench, color: '--bench', data: d.b, width: 1.4 }].concat(d.s ? [{ name: d.sector_bench, color: '--c2', data: d.s, width: 1.4 }] : [], [{ name: d.code, color: '--accent', data: d.p, width: 2 }]) });
-  if (e && e.dates.length >= 2) chart('ch_stk_est', LineChart).set({ x: e.dates, xfmt: xDate, base: 100, fmt: (v) => v.toFixed(1), tfmt: (v) => v.toFixed(0),
-    series: [{ name: 'Target price', color: '--c3', data: e.tp_i, width: 1.6 }, { name: 'Consensus EPS', color: '--c2', data: e.eps_i, width: 1.8 }, { name: 'Price', color: '--accent', data: e.px_i, width: 2 }] });
-  if (d.turn && !bars) chart('ch_stk_to', LineChart).set({ x: d.dates, xfmt: xDate, base: 0, fmt: (v) => '¥' + f(v, 1) + 'bn', tfmt: (v) => f(v, v < 10 ? 1 : 0), series: [{ name: 'Turnover', color: '--bench', data: d.turn, width: 1, fill: true }] });
-  if (d.decomp) {
-    const q = d.decomp.series, i0 = Math.max(0, q.total.findIndex((v) => v != null));
-    const ser = [['total', 'Return', '--text2', [4, 3]], ['mkt', 'Market', '--bench'], ['ind', 'Industry', '--c2'], ['style', 'Style', '--accent'], ['spec', 'Specific', '--c3']].map((x) => ({ name: x[1], color: x[2], data: q[x[0]].slice(i0), width: x[0] === 'total' ? 1.5 : 1.8, dash: x[3] }));
-    $('#stkDcLg').innerHTML = ser.map((x) => `<span><i style="background:var(${x.color})"></i>${x.name}</span>`).join('');
-    chart('ch_stk_dc', LineChart).set({ x: d.dates.slice(i0), xfmt: xDate, base: 0, fmt: (v) => fs(v, 2) + '%', tfmt: (v) => v.toFixed(0), series: ser });
-  }
-}
 // Text cut short by its column shows in full on hover
 document.addEventListener('mouseover', (e) => {
-  const t = e.target.closest ? e.target.closest('.bars .l, .kpi .t, .kpi .s, .stats span, #stk .strip span, #desc span') : null;
+  const t = e.target.closest ? e.target.closest('.bars .l, .kpi .t, .kpi .s, .stats span, #desc span') : null;
   if (t && !t.title && t.scrollWidth > t.clientWidth) t.title = t.textContent;
 });
+// A name anywhere on the page opens its stock page; the basket in the editor is kept as a draft and is there on the way back
 function initStock() {
-  $('#stkClose').onclick = closeStock; $('#stkPrev').onclick = () => stockNav(-1); $('#stkNext').onclick = () => stockNav(1);
   document.addEventListener('click', (e) => {
     if (e.target.closest('button, input, select, a, th')) return;
-    const t = e.target.closest('[data-code]'); if (!t) return;
-    const box = t.closest('tbody, .bars') || t.parentNode, seen = new Set();
-    $$('[data-code]', box).forEach((x) => seen.add(x.dataset.code));
-    openStock(t.dataset.code, Array.from(seen));
-  });
-  document.addEventListener('keydown', (e) => {
-    if (!$('#stk').classList.contains('on') || /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-    if (e.key === 'Escape' && !$('#lib').classList.contains('on') && !$('#grp').classList.contains('on')) closeStock();
-    else if (e.key === 'ArrowLeft') stockNav(-1); else if (e.key === 'ArrowRight') stockNav(1);
+    const t = e.target.closest('[data-code]'); if (t) location.href = '/?code=' + encodeURIComponent(t.dataset.code);
   });
 }
 
@@ -1291,7 +1137,7 @@ async function init() {
   if (saved.some((b) => b.id === qs.get('from'))) S.reb.from = qs.get('from');      // e.g. /?open=target&from=current#reb
   if (qs.get('cmp') != null) S.cmp = qs.get('cmp').split(',').filter((id) => saved.some((b) => b.id === id)).slice(0, CMP_MAX);   // /?open=A&cmp=B,C#perf
   bsel.value = S.bench; bsel.onchange = () => { S.bench = bsel.value; schedule(0); };
-  const h = location.hash.slice(1); if (TABS.includes(h)) S.tab = h;   // e.g. /#risk opens directly
+  const h = ({ exp: 'risk' })[location.hash.slice(1)] || location.hash.slice(1); if (TABS.includes(h)) S.tab = h;   // e.g. /#risk opens directly
   window.addEventListener('hashchange', () => { const t = location.hash.slice(1); if (TABS.includes(t) && t !== S.tab) setTab(t); });
   // Performance window: rolling Period buttons, or a start date (the end is always the latest data date)
   const fd = $('#fromDate'), last = U.dates.length - 1;
@@ -1336,18 +1182,16 @@ async function init() {
   const atab = setAtab = (a) => { S.atab = a; $$('.atabs button').forEach((x) => x.classList.toggle('on', x.dataset.a === a)); $$('.apane').forEach((p) => p.classList.toggle('on', p.id === 'pane-' + a)); persist(); mnavSync(); if (a === 'edit' && edStale) renderEditor(); };
   $$('.atabs button').forEach((b) => (b.onclick = () => atab(b.dataset.a))); atab(S.atab);
   $$('#mnav button').forEach((b) => (b.onclick = () => mview(b.dataset.m)));
-  let m0 = ''; try { m0 = sessionStorage.getItem('bl.m') || ''; } catch (e) { /* */ }
-  if (qs.get('open') || qs.get('stock') || location.hash.length > 1) m0 = 'main';
+  let m0 = ''; try { m0 = sessionStorage.getItem('equitylab-basket-m') || ''; } catch (e) { /* */ }
+  if (qs.get('open') || location.hash.length > 1) m0 = 'main';
   if (['main', 'side'].includes(qs.get('m'))) m0 = qs.get('m');                         // /?m=side opens the list (or ?pane=) on a phone
   document.body.dataset.m = m0 === 'main' ? 'main' : 'side'; mnavSync();
-  $('#btnTheme').onclick = () => { const r = document.documentElement, t = r.dataset.theme === 'light' ? 'dark' : 'light'; r.dataset.theme = t; try { localStorage.setItem('bl.theme', t); } catch (e) { /* */ } Object.values(CH).forEach((c) => c.draw()); };
+  window.addEventListener('themechange', () => { Charts.redraw(); Object.values(CH).forEach((c) => c.draw && c.draw()); });
   initEditor(); initBuilder(); initIO(); renderEditor();
   if (['trade', 'factor'].includes(qs.get('hview'))) S.hview = qs.get('hview');          // /?hview=factor#hold
   if ((qs.get('group') || '').includes(':')) setTimeout(() => { const g = qs.get('group'), i = g.indexOf(':'); openGroup(g.slice(0, i), g.slice(i + 1)); }, 1200);   // /?group=sector:Banks
   if (qs.get('lib')) $('#btnLoad').click();                    // /?lib=1 opens the library
   if (qs.get('opt')) pendingOpt = qs;
-  if (qs.get('pview') === 'bar') STK.pview = 'bar';                // /?open=core10&stock=7203&pview=bar opens the bars view
-  if (qs.get('stock')) pendingStock = normCode(qs.get('stock'));   // /?open=core10&stock=7203 opens the stock panel
   if (['list', 'edit', 'build'].includes(qs.get('pane'))) atab(qs.get('pane'));
   // The link has done its work: without it in the address, a reload brings back the screen as it is now (not the basket the link opened,
   // and not another optimizer run), and the tab links stay short.

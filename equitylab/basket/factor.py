@@ -4,14 +4,16 @@ r"""Reads the jpfactor bundle (default C:\jpfactor\out\bundle) and produces thre
   2. Risk decomposition … active risk (TE)² = x'Fx (factor) + Σa²σ² (stock-specific)
   3. Attribution        … excess return = Σ(active exposure × factor return) + residual
 
-If the bundle is missing or unreadable, FM stays None (BasketLab falls back to the simple z-score display).
-The location can be overridden with env EQUITYLAB_FACTOR_DIR. Uses nothing beyond pandas/numpy.
+If the bundle is missing or unreadable, FM stays None (EquityLab falls back to the simple z-score display).
+The location is config.FACTOR_DIR. Uses nothing beyond pandas/numpy.
 """
 from __future__ import annotations
 
 import json
 import math
 import os
+
+from .. import config
 
 import numpy as np
 import pandas as pd
@@ -23,11 +25,11 @@ ERR = ""
 
 
 def bundle_dir() -> str:
-    return (os.environ.get("EQUITYLAB_FACTOR_DIR") or os.environ.get("BASKETLAB_FACTOR_DIR")) or r"C:\jpfactor\out\bundle"
+    return config.FACTOR_DIR
 
 
 class Model:
-    """Arrays from the bundle, aligned to BasketLab's stock order (D.code)."""
+    """Arrays from the bundle, aligned to EquityLab's stock order (D.code)."""
 
 
 def _code4(c, code_ix) -> str:

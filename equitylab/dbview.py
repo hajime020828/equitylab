@@ -16,7 +16,6 @@ import sqlite3
 import threading
 import time
 
-from . import config
 from . import bbg as B
 # the column that dates a row, and the one that names what the row is about
 DATE_COL = dict(prices_daily="date", facts_long="obs_date", corporate_actions="ex_date", series_daily="obs_date", adr_daily="date", preclose="date",

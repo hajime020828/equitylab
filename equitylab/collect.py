@@ -359,7 +359,7 @@ def status() -> None:
 
 
 def main() -> None:
-    ap = argparse.ArgumentParser(description="StockLab collectors")
+    ap = argparse.ArgumentParser(description="EquityLab collectors")
     ap.add_argument("what", choices=["daily", "jsf", "short", "margin", "flags", "status"])
     ap.add_argument("--since", help="short positions: fetch disclosure dates after this ISO date")
     a = ap.parse_args()

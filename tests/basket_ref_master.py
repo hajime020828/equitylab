@@ -22,7 +22,7 @@ df = pd.DataFrame(dict(code=d.code, name_jp=[f"JP name {c}" for c in d.code], ma
                        sector33=[s if d.bw[i] > 0 else "Test Sector" for i, s in enumerate(d.sector)],
                        size=[s if s.startswith("TOPIX") else "-" for s in d.size], index_shares=ish))
 df.to_csv(os.path.join(tmp, "jpx_master_20991231.csv"), index=False, encoding="utf-8-sig")
-os.environ["EQUITYLAB_REF_DIR"] = tmp
+engine.config.DB_REF = tmp
 d = engine.load()
 print("before:", base_src, "→ after:", d.bw_src, d.tw_asof, "cache hit:", d.from_cache)
 assert d.bw_src == "index_shares" and not d.from_cache

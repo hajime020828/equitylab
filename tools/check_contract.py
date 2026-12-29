@@ -1,12 +1,12 @@
-r"""Check that this machine's database satisfies the interface BasketLab is built on (docs\DATA_CONTRACT.md).
+r"""Check that this machine's database satisfies the interface EquityLab is built on (docs\DATA_CONTRACT.md).
 
     python tools\check_contract.py            # table on screen + out\contract_check.md
     python tools\check_contract.py --quick    # skip the full engine load at the end
 
-It calls every data-access function BasketLab uses, with the same arguments, and checks the shape, column names,
+It calls every data-access function EquityLab uses, with the same arguments, and checks the shape, column names,
 key format and units of what comes back. Read-only: no Bloomberg terminal needed, nothing is written to the database.
 Use it first when the office database has been modified. tools\db_audit.py answers a different question
-(is the data deep and wide enough); this one answers "does BasketLab understand what the database returns".
+(is the data deep and wide enough); this one answers "does EquityLab understand what the database returns".
 
 Exit code: 0 = all REQUIRED checks pass, 1 = at least one REQUIRED check fails.
 """
@@ -273,7 +273,7 @@ def c13():
 def c14():
     p = os.path.join(os.path.dirname(C.root.rstrip("\\/")), "baskets")
     n = len(glob.glob(os.path.join(p, "*.csv"))) if os.path.isdir(p) else 0
-    return n > 0, f"{p}: {n} csv" if os.path.isdir(p) else f"{p} does not exist (only BasketLab's own baskets\\ folder is used)"
+    return n > 0, f"{p}: {n} csv" if os.path.isdir(p) else f"{p} does not exist (only EquityLab's own baskets\\ folder is used)"
 
 
 @check("C15", OPT, "Factor model bundle", "directory with meta.json, exposures_latest.csv, factor_cov_annual.csv, factor_returns.csv, specific_risk.csv, exposures_recent.parquet")
@@ -281,8 +281,8 @@ def c15():
     b = factor.bundle_dir()
     need = ["meta.json", "exposures_latest.csv", "factor_cov_annual.csv", "factor_returns.csv", "specific_risk.csv", "exposures_recent.parquet"]
     if not os.path.isdir(b):
-        return False, (f"{b} does not exist. BasketLab runs without it: the Exposure tab shows 9 simple z-scores, and factor risk decomposition "
-                       "and return attribution are not shown. Build it with jpfactor (docs\\DATA_CONTRACT.md section 6) or point env BASKETLAB_FACTOR_DIR at it")
+        return False, (f"{b} does not exist. EquityLab runs without it: the Exposure tab shows 9 simple z-scores, and factor risk decomposition "
+                       "and return attribution are not shown. Build it with jpfactor (docs\\DATA_CONTRACT.md section 6) or point EQUITYLAB_FACTOR_DIR at it")
     miss = [f for f in need if not os.path.isfile(os.path.join(b, f))]
     if miss:
         return False, f"{b}: missing {miss}"
@@ -386,7 +386,7 @@ def c19():
 
 
 def main():
-    ap = argparse.ArgumentParser(description="Check the database interface BasketLab depends on")
+    ap = argparse.ArgumentParser(description="Check the database interface EquityLab depends on")
     ap.add_argument("--quick", action="store_true", help="skip the checks that load the engine (C16, C19)")
     ap.add_argument("--out", default=os.path.join(HERE, "out", "contract_check.md"))
     a = ap.parse_args()
@@ -416,7 +416,7 @@ def main():
     print(f"\n{verdict}; {n_warn} optional check(s) with warnings")
     os.makedirs(os.path.dirname(a.out), exist_ok=True)
     with open(a.out, "w", encoding="utf-8") as f:
-        f.write(f"# BasketLab data contract check\n\nRun {dt.datetime.now():%Y-%m-%d %H:%M} · module `{os.environ.get('BASKETLAB_DB_MODULE') or 'bloombergdb'}` · **{verdict}**; {n_warn} optional warning(s).\n\n")
+        f.write(f"# EquityLab data contract check\n\nRun {dt.datetime.now():%Y-%m-%d %H:%M} · module `{C.b.__name__}` · **{verdict}**; {n_warn} optional warning(s).\n\n")
         f.write("| ID | Level | Result | Check | Expected | Found |\n|---|---|---|---|---|---|\n")
         for r in rows:
             f.write("| " + " | ".join(str(x).replace("|", "/").replace("\n", " ") for x in r) + " |\n")

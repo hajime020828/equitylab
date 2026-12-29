@@ -2,8 +2,8 @@
    /api/factors?uni= gives today's scores and, for four horizons, the scores of that many sessions ago with the return
    since: every return shown is that of groups formed before it. */
 let FA = null, faUni = '';
-const FO = Object.assign({ lag: 'm1', a: 'value', b: 'momentum', on: { value: 1, quality: 1, revision: 1 }, cell: null, side: 'top' }, JSON.parse(localStorage.getItem('stocklab-factors') || '{}'));
-const faSave = () => localStorage.setItem('stocklab-factors', JSON.stringify(FO));
+const FO = Object.assign({ lag: 'm1', a: 'value', b: 'momentum', on: { value: 1, quality: 1, revision: 1 }, cell: null, side: 'top' }, JSON.parse(localStorage.getItem('equitylab-factors') || '{}'));
+const faSave = () => localStorage.setItem('equitylab-factors', JSON.stringify(FO));
 const FA_LAGS = [['d1', '1D'], ['w1', '1W'], ['m1', '1M'], ['m3', '3M']];
 const onFactors = () => new URLSearchParams(location.search).get('view') === 'factors' && !!$('#fa');
 const faIdx = k => FA.factors.findIndex(f => f.key === k);

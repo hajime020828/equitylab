@@ -215,7 +215,7 @@ if rr["fm"]:
 for k_ in ("bp", "ep", "mom", "turn"):
     assert len(rr["rows"][k_]) == rr["kpi"]["n"]
 
-# 3k) Description, list summary and single-stock detail
+# 3k) Description and list summary
 from equitylab.basket import detail  # noqa: E402
 ds_ = rr["desc"]
 print("desc:", ds_["head"], "|", "; ".join(ds_["tags"]))
@@ -224,74 +224,6 @@ sm = detail.summary(rr)
 assert sm["n"] == rr["kpi"]["n"] and sm["head"] == ds_["head"] and len(sm["spark"]) <= 60 and sm["spark"][-1] == rr["bt"]["ex"][-1]
 lsd = engine.analyze(dict(positions=[[core[0][0], 1e9], [core[1][0], -1e9]], unit="jpy", bench="TPX Index"))["desc"]
 assert lsd["head"].startswith("Long/short, dollar-neutral") and lsd["tags"][0] == "1 long / 1 short", lsd
-sd = engine.stock_detail(dict(code="7203", bench="TPX Index", period=252))
-print("stock 7203:", sd["name"], sd["sector"], "| peers", sd["n_peers"], "| decomp", (sd["decomp"] or {}).get("wins", [])[-1:])
-assert sd["code"] == "7203" and len(sd["dates"]) == len(sd["p"]) == len(sd["b"]) and abs(sd["p"][0] - 100) < 1e-6
-assert sd["sector_bench"] == ("TOPIX " if sd["sector_official"] else "") + sd["sector"] and len(sd["s"]) == len(sd["p"])
-r1m = next(x for x in sd["rets"] if x["k"] == "1M")
-assert abs(r1m["p"] - d.r1m[d.code_ix["7203"]] * 100) < 0.01 and abs(r1m["a"] - (r1m["p"] - r1m["b"])) < 0.011
-assert all(c_["pct"] is None or 0 <= c_["pct"] <= 100 for c_ in sd["chars"])
-if sd["decomp"]:
-    for w_ in sd["decomp"]["wins"]:                                               # market + industry + style + specific = return
-        assert abs(w_["mkt"] + w_["ind"] + w_["style"] + w_["spec"] - w_["total"]) < 0.03, w_
-    assert {x["key"] for x in sd["styles"]} == {x["key"] for x in rr["fm"]["styles"]}
-    i7 = rr["rows"]["code"].index("7203") if "7203" in rr["rows"]["code"] else None
-    if i7 is not None:
-        assert abs(sd["styles"][0]["x"] - rr["fm"]["stock"][sd["styles"][0]["key"]][i7]) < 0.011
-ev_ = sd["events"]
-print("earnings 7203:", [(e["date"], e["t"], e["day"], e["r"], e["x"]) for e in ev_[-2:]])
-for e in ev_:                                                                     # the reaction day is a trading day on or after the announcement
-    assert 0 < e["i"] < len(sd["dates"]) and sd["dates"][e["i"]] == e["day"] and e["day"] >= e["date"] and (e["day"] > e["date"]) == (e["after"] or e["date"] not in sd["dates"])
-    assert abs(e["r"] - (sd["p"][e["i"]] / sd["p"][e["i"] - 1] - 1) * 100) < 0.02
-json.dumps(sd, allow_nan=False)
-# 3l) Stock panel extras (each is optional in the database): bars agree with the price line, year-on-year uses the quarter 12 months back,
-#     the consensus path is indexed to 100, payouts add up, and the official sector index moves with the one built from constituents
-if sd["ohlc"]:
-    oh = sd["ohlc"]
-    assert len(oh["c"]) == len(sd["dates"]) and all(l_ <= c_ <= h_ for l_, c_, h_ in zip(oh["l"], oh["c"], oh["h"]) if None not in (l_, c_, h_))
-    assert abs(oh["c"][-1] / oh["c"][0] - sd["p"][-1] / 100) < 0.01 and oh["stats"]["low"] <= oh["stats"]["close"] <= oh["stats"]["high"]
-if sd["fin"]:
-    fr = sd["fin"]["rows"]
-    assert fr == sorted(fr, key=lambda q: q["per"], reverse=True) and len(fr) <= 8
-    if len(fr) >= 5 and fr[0]["sales_yoy"] is not None and fr[4]["per"][5:7] == fr[0]["per"][5:7]:
-        assert abs(fr[0]["sales_yoy"] - (fr[0]["sales"] / fr[4]["sales"] - 1) * 100) < 0.2
-if sd["est"] and len(sd["est"]["dates"]) >= 2:
-    es = sd["est"]
-    assert len(es["dates"]) == len(es["eps_i"]) == len(es["px_i"]) and es["dates"][0] >= sd["dates"][0]
-    assert abs(next(v for v in es["px_i"] if v is not None) - 100) < 1e-6
-    k_ = max(j for j, d_ in enumerate(sd["dates"]) if d_ <= es["dates"][-1]); k0_ = max(j for j, d_ in enumerate(sd["dates"]) if d_ <= es["dates"][0])
-    assert abs(es["px_i"][-1] / 100 - sd["p"][k_] / sd["p"][k0_]) < 0.01
-if sd["payout"]:
-    assert all(x["ex"] > d.asof for x in sd["payout"]["div"] if x["next"]) and all(x["ex"] <= d.asof for x in sd["payout"]["div"] if not x["next"])
-print("stock extras:", {k_: bool(sd[k_]) for k_ in ("ohlc", "fin", "est", "payout")}, "| sector line:", sd["sector_bench"], "official" if sd["sector_official"] else "synthetic")
-low = []
-for sec_ in engine.SECTOR_INDEX:
-    L_, SB_ = engine.sector_index(sec_), d.benches.get("sec:" + sec_)
-    if L_ is not None and SB_ is not None:
-        ok_ = np.isfinite(L_[-250:])
-        c_ = np.corrcoef(np.diff(np.log(L_[-250:][ok_])), np.diff(np.log(SB_.level[-250:][ok_])))[0, 1]
-        if c_ < 0.97:
-            low.append((sec_, round(float(c_), 3)))
-assert not low, f"official sector index does not match the sector: {low}"
-try:
-    engine.stock_detail(dict(code="ZZZZ"))
-    raise SystemExit("unknown code must fail")
-except ValueError:
-    pass
-
-# 3m) Market view: factor returns add up, basket relations are symmetric
-from equitylab.basket import market  # noqa: E402
-mf = market.factors()
-if mf:
-    s0_ = mf["styles"][0]
-    assert len(s0_["s"]) == mf["n"] == len(mf["dates"]) and abs(s0_["s"][-1] - s0_["all"]) < 0.02 and abs((s0_["s"][-1] - s0_["s"][-2]) - s0_["d1"]) < 0.02
-mb = market.baskets([dict(id="a", name="a", unit="weight", positions=[[c_[0], 1] for c_ in core[:10]]),
-                     dict(id="b", name="b", unit="weight", positions=[[c_[0], 1] for c_ in core[5:15]]),
-                     dict(id="c", name="c", unit="weight", positions=[[c_[0], 1] for c_ in core[:10]])])
-print("market:", (mf or {}).get("n"), "factor days |", [(r_["name"], r_["m1"], r_["near"], r_["near_c"], r_["near_ov"]) for r_ in mb["rows"]])
-assert abs(mb["corr"][0][2] - 1) < 1e-6 and mb["overlap"][0][2] == 100 and mb["overlap"][0][1] == mb["overlap"][1][0] == 50 and mb["rows"][0]["near"] == "c"
-json.dumps(dict(f=mf, b=mb), allow_nan=False)
-
 # 3m) Window with an end date, and weights that hold on its first day: equal weights set at the start return the plain average of the
 #     names' returns over the window; the shares are worth the stated notional on that day; a share count ignores the base date.
 wd = engine.D

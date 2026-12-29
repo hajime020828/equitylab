@@ -436,7 +436,7 @@ const PRESETS = [
 ];
 const SDEF = () => ({ f: {}, mk: [], sec: '', size: '', q: '', sort: 'mcap', dir: -1, g: ['p', 'v', 'f'], preset: '' });
 let SS = SDEF(), sLimit = 200, sTimer = 0;
-try { SS = Object.assign(SDEF(), JSON.parse(localStorage.getItem('stocklab-screen') || '{}')); } catch (e) { SS = SDEF(); }
+try { SS = Object.assign(SDEF(), JSON.parse(localStorage.getItem('equitylab-screen') || '{}')); } catch (e) { SS = SDEF(); }
 function setPreset(name) {                                 // also reachable as /?view=screen&preset=Value
   const p = PRESETS.find(u => u[0].toLowerCase() === String(name).toLowerCase()); if (!p) return;
   SS.preset = p[0]; SS.f = JSON.parse(JSON.stringify(p[1])); SS.sort = p[2]; SS.dir = p[3];
@@ -456,7 +456,7 @@ function screenRows(t) {
 const screenCols = () => SCOLS.filter(c => SS.g.includes(c.g));
 function drawScreenTable() {
   const t = SCR; if (!t || !$('#st')) return;
-  localStorage.setItem('stocklab-screen', JSON.stringify(SS));
+  localStorage.setItem('equitylab-screen', JSON.stringify(SS));
   const rows = screenRows(t), cols = screenCols();
   const th = (k, n, cls, title) => `<th class="sort ${cls || ''}${SS.sort === k ? ' on' : ''}" data-s="${k}" title="${esc(title || '')}">${n}${SS.sort === k ? (SS.dir < 0 ? ' ▾' : ' ▴') : ''}</th>`;
   $('#st').innerHTML = `<tr>${th('code', 'Code', 'l')}${th('name', 'Name', 'l')}${th('sector', 'Sector', 'l')}${cols.map(c => th(c.k, c.n, '', c.t)).join('')}</tr>` +
@@ -468,7 +468,7 @@ function drawScreenTable() {
 function screenCsv() {
   const rows = screenRows(SCR), cols = screenCols(), q = v => v == null ? '' : /[",\n]/.test(String(v)) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v);
   const lines = [['code', 'name', 'name_jp', 'sector', 'market', 'size', ...cols.map(c => c.k)].join(',')].concat(rows.map(r => [r.code, r.name, r.name_jp, r.sector, r.market, r.size, ...cols.map(c => r[c.k])].map(q).join(',')));
-  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' })); a.download = `stocklab_screen_${SCR.asof}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv' })); a.download = `equitylab_screen_${SCR.asof}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
 }
 async function screener() {
   document.title = 'Screener — EquityLab';
@@ -498,7 +498,7 @@ async function screener() {
     sLimit = 200; screener(); });
   $('#sreset').addEventListener('click', () => { const g = SS.g; SS = SDEF(); SS.g = g; sLimit = 200; screener(); });
   $('#scsv').addEventListener('click', screenCsv);
-  $('#schart').addEventListener('click', () => { localStorage.setItem('stocklab-screen', JSON.stringify(SS)); history.pushState(null, '', '/?view=charts&list=screen'); route(); });
+  $('#schart').addEventListener('click', () => { localStorage.setItem('equitylab-screen', JSON.stringify(SS)); history.pushState(null, '', '/?view=charts&list=screen'); route(); });
   $('#smk').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const m = b.dataset.m; SS.mk = SS.mk.includes(m) ? SS.mk.filter(u => u !== m) : SS.mk.concat(m); b.classList.toggle('on'); again(); });
   $('#sg').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const g = b.dataset.g; SS.g = SS.g.includes(g) ? SS.g.filter(u => u !== g) : SS.g.concat(g); b.classList.toggle('on'); again(); });
   $('#ssec').addEventListener('change', e => { SS.sec = e.target.value; again(); });
@@ -513,8 +513,7 @@ async function screener() {
 
 /* ── boot ── */
 (async function boot() {
-  const saved = localStorage.getItem('stocklab-theme'); if (saved) document.documentElement.dataset.theme = saved;
-  $('#theme').addEventListener('click', () => { const t = document.documentElement.dataset.theme === 'light' ? '' : 'light'; if (t) document.documentElement.dataset.theme = t; else delete document.documentElement.dataset.theme; localStorage.setItem('stocklab-theme', t); if (D) render(); });
+  window.addEventListener('themechange', () => { if (D) render(); else Charts.redraw(); });
   initSearch();
   const first = new URLSearchParams(location.search).get('code'); if (first) loadStock(first).catch(() => {});      // alongside the two below; route() reports errors
   [U, ST] = await Promise.all([api('/api/universe'), api('/api/status')]);

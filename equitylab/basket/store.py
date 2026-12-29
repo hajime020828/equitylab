@@ -62,7 +62,7 @@ CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT);
 
 
 def path() -> str:
-    return os.environ.get("EQUITYLAB_BASKET_STORE") or os.environ.get("BASKETLAB_STORE") or config.BASKET_STORE
+    return config.BASKET_STORE
 
 
 def _now() -> str:
@@ -340,7 +340,7 @@ def dump() -> dict:
 
 def main():
     import argparse
-    ap = argparse.ArgumentParser(description="BasketLab basket library")
+    ap = argparse.ArgumentParser(description="EquityLab basket library")
     sub = ap.add_subparsers(dest="cmd", required=True)
     sub.add_parser("list")
     e = sub.add_parser("export"); e.add_argument("dir")

@@ -11,6 +11,6 @@ foreach ($p in $pages) {
     $png = Join-Path $Out "$($p[0]).png"
     $args = @("--headless=new", "--disable-gpu", "--hide-scrollbars", "--user-data-dir=$prof", "--window-size=1500,$Height",
               "--virtual-time-budget=8000", "--screenshot=$png", "http://127.0.0.1:$Port$($p[1])")
-    Start-Process -FilePath $edge -ArgumentList $args -Wait -NoNewWindow -RedirectStandardError "$env:TEMP\stocklab_shots_err.txt"
+    Start-Process -FilePath $edge -ArgumentList $args -Wait -NoNewWindow -RedirectStandardError "$env:TEMP\equitylab_shots_err.txt"
     if (Test-Path $png) { "{0,-5} {1}" -f $p[0], $png } else { "{0,-5} FAILED" -f $p[0] }
 }

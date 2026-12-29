@@ -1,4 +1,4 @@
-/* BasketLab — Ideas tab (server: /api/ideas, ideas.py). Candidate baskets with the reason each is on the list and what its record says.
+/* EquityLab — Ideas tab (server: /api/ideas, ideas.py). Candidate baskets with the reason each is on the list and what its record says.
    Loaded before app.js; everything here runs later, from renderTab, and uses app.js's helpers ($, card, spark, setRows …). */
 'use strict';
 let IDEAS = null, idBusy = false;
@@ -80,7 +80,6 @@ async function vIdea(el) {
   bind('idNum', (v) => { S.inum = +v; persist(); });
   $$('[data-iopen]', el).forEach((b) => (b.onclick = () => openIdea(I.ideas.find((d) => d.id === b.dataset.iopen))));
   $$('[data-irep]', el).forEach((b) => (b.onclick = () => ideaReport(I.ideas.find((d) => d.id === b.dataset.irep))));
-  $$('.nm [data-code]', el).forEach((s) => (s.onclick = () => openStock(s.dataset.code, $$('[data-code]', s.parentNode).map((x) => x.dataset.code))));
 }
 // Load an idea into the editor. It carries the data date as its weights date, so once newer data arrives the chart shows
 // what the basket did after it was built next to the look-back.
@@ -97,7 +96,7 @@ function openIdea(d) {
 function ideaReport(d) {
   if (!d) return;
   const req = { positions: d.pos.map((p) => [p[0], p[1]]), unit: 'weight', notional: (+S.notional || 1000) * 1e6, bench: 'TPX Index', period: 252, part: +S.part || 0.1, asof: IDEAS.asof };
-  try { localStorage.setItem('bl.report', JSON.stringify({ name: ideaName(d), req, pitch: ideaPitch(d) })); } catch (e) { return toast('Could not open the report'); }
+  try { localStorage.setItem('equitylab-basket-report', JSON.stringify({ name: ideaName(d), req, pitch: ideaPitch(d) })); } catch (e) { return toast('Could not open the report'); }
   window.open('report.html', '_blank');
 }
 // The pitch that belongs to the basket in the editor, while its names and weights are still the idea's

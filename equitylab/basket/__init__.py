@@ -1,1 +1,1 @@
-"""Basket analysis and construction (the former BasketLab), served under /basket/ by the EquityLab server."""
+"""Baskets: analysis, construction, the library of saved baskets, and the API the pages under /basket/ call."""

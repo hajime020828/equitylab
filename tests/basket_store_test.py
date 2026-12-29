@@ -6,7 +6,7 @@ import tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.stdout.reconfigure(encoding="utf-8")
-tmp = tempfile.mkdtemp(prefix="basketlab_store_")
+tmp = tempfile.mkdtemp(prefix="equitylab_store_")
 os.environ["EQUITYLAB_BASKET_STORE"] = os.path.join(tmp, "t.db")
 from equitylab.basket import store
 # create → unchanged save adds no version → changed save adds one

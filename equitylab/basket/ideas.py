@@ -82,7 +82,7 @@ def _med(x, idx):
 
 
 def themes_path() -> str:
-    """ref\\themes.csv next to the reference data if there is one, else the copy shipped with BasketLab."""
+    """ref\\themes.csv next to the reference data if there is one, else the copy shipped with EquityLab."""
     try:
         p = os.path.join(engine.ref_dir(), "themes.csv")
         if os.path.isfile(p):
@@ -364,13 +364,13 @@ class Ctx:
 
 
 def _styles():
-    """Factor-model style returns, {key: (1M, 3M)} in %. Empty without the model."""
-    try:
-        from . import market
-        F = market.factors()
-        return {s["key"]: (s.get("m1"), s.get("m3")) for s in F["styles"]} if F else {}
-    except Exception:  # noqa: BLE001
+    """Factor-model style returns over one and three months, {key: (1M, 3M)} in %. Empty without the model."""
+    m = factor.FM
+    if m is None or not len(m.frow):
         return {}
+    FR = m.FR * 100.0
+    win = lambda v, d: _r(v[-d:].sum(), 2) if len(v) >= d else None  # noqa: E731
+    return {k: (win(FR[:, m.o_s + j], 21), win(FR[:, m.o_s + j], 63)) for j, k in enumerate(m.styles)}
 
 
 def _style_txt(sty, key):

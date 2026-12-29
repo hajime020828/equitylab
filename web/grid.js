@@ -11,7 +11,7 @@ const G_SORT = [['', 'List order'], ['mcap', 'Market cap'], ['chg', '1D'], ['r1m
 const G_SIZE = { s: 210, m: 320, l: 480 };
 const GDEF = () => ({ list: 'gain', per: 'chg', sec: '', size: '', preset: 'Momentum', codes: '', days: 250, type: 'candle', ma: true, vol: true, tile: 'm', sort: '', basket: '', panels: '', rel: false });
 let GO = GDEF();
-try { GO = Object.assign(GDEF(), JSON.parse(localStorage.getItem('stocklab-charts') || '{}')); } catch (e) { GO = GDEF(); }
+try { GO = Object.assign(GDEF(), JSON.parse(localStorage.getItem('equitylab-charts') || '{}')); } catch (e) { GO = GDEF(); }
 const gBars = new Map();                                  // kind|days|code → { dates, lead, weekly, b: [o, h, l, c, v] }
 const gDrawn = new WeakMap();                             // canvas → what was drawn, for the crosshair
 let gItems = [], gShown = 0, gBusy = false, gSeen = null, gTimer = 0;
@@ -26,7 +26,6 @@ function gPanels() {
   return (GO.panels || gPanelsDefault()).split('\n').map(l => l.trim()).filter(Boolean).map(l => { const k = l.indexOf(':'), named = k > 0 && !/^b$/i.test(l.slice(0, k).trim()) && !/^[0-9][0-9A-Z]{3}$/i.test(l.slice(0, k).trim());
     const body = named ? l.slice(k + 1) : l, tokens = body.split(/[,;]+|\s{2,}/).map(x => x.trim()).filter(Boolean); return { title: named ? l.slice(0, k).trim() : tokens.join(', '), sub: '', tokens }; }).filter(p => p.tokens.length);
 }
-const gCompany = r => r.sector && r.sector !== 'Not in TSE-33';
 
 function gridList(t) {
   const liquid = uniRows(t), U_ = `${uniName()}${uniBroad() ? ', trading ¥300mn a day or more' : ''}`;
@@ -91,14 +90,14 @@ async function chartWall() {
     <div class="gwall" id="gg"></div>
     <div class="more" id="gmore"></div>
   </div>`;
-  const again = () => { localStorage.setItem('stocklab-charts', JSON.stringify(GO)); gridArgs(sectors, sizes); gridFill(t); };
+  const again = () => { localStorage.setItem('equitylab-charts', JSON.stringify(GO)); gridArgs(sectors, sizes); gridFill(t); };
   $('#gl').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; GO.list = b.dataset.l; document.querySelectorAll('#gl button').forEach(u => u.classList.toggle('on', u === b)); again(); });
   $('#gr').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; GO.days = +b.dataset.d; document.querySelectorAll('#gr button').forEach(u => u.classList.toggle('on', u === b)); again(); });
   $('#gt').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.t) { GO.type = b.dataset.t; document.querySelectorAll('#gt button[data-t]').forEach(u => u.classList.toggle('on', u === b)); } else { GO[b.dataset.o] = !GO[b.dataset.o]; b.classList.toggle('on'); }
-    localStorage.setItem('stocklab-charts', JSON.stringify(GO)); gridRedraw(); });
+    localStorage.setItem('equitylab-charts', JSON.stringify(GO)); gridRedraw(); });
   $('#gs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; GO.tile = b.dataset.z; document.querySelectorAll('#gs button').forEach(u => u.classList.toggle('on', u === b));
-    localStorage.setItem('stocklab-charts', JSON.stringify(GO)); $('#gg').style.setProperty('--gw', G_SIZE[GO.tile] + 'px'); gridRedraw(); });
+    localStorage.setItem('equitylab-charts', JSON.stringify(GO)); $('#gg').style.setProperty('--gw', G_SIZE[GO.tile] + 'px'); gridRedraw(); });
   $('#gu').addEventListener('click', e => uniPick(e, again));
   $('#gsort').addEventListener('change', e => { GO.sort = e.target.value; again(); });
   $('#garg').addEventListener('change', e => { const el = e.target; if (el.id === 'gsec') GO.sec = el.value; else if (el.id === 'gsize') GO.size = el.value; else if (el.id === 'gpre') GO.preset = el.value; else if (el.id === 'gcodes') GO.codes = el.value; else if (el.id === 'gbk') GO.basket = el.value; else if (el.id === 'gpan') GO.panels = el.value; else return; again(); });
@@ -285,7 +284,7 @@ async function panelFill() {
   $('#gg').innerHTML = gPan.length ? gPan.map((p, k) => `<div class="gtile gpanel" id="gp-${k}"><div class="gh"><span class="el" title="${esc(p.title)}"><b>${esc(p.title)}</b></span>${p.basket ? `<a class="gv" data-bk="${esc(p.basket)}" title="Chart every holding">holdings ›</a>` : ''}</div>
     <div class="legend gpl"></div><canvas></canvas><div class="gf">${esc(p.sub) || '&nbsp;'}</div></div>`).join('') : '<div class="empty">No panel. Write one a line above.</div>';
   $('#main').scrollTop = 0;
-  $('#gg').onclick = e => { const a = e.target.closest('a[data-bk]'); if (!a) return; GO.list = 'basket'; GO.basket = a.dataset.bk; localStorage.setItem('stocklab-charts', JSON.stringify(GO)); chartWall(); };
+  $('#gg').onclick = e => { const a = e.target.closest('a[data-bk]'); if (!a) return; GO.list = 'basket'; GO.basket = a.dataset.bk; localStorage.setItem('equitylab-charts', JSON.stringify(GO)); chartWall(); };
   for (let k = 0; k < gPan.length; k += 6) {              // six panels at a time
     await Promise.all(gPan.slice(k, k + 6).map(async p => { const key = days + '|' + p.tokens.join(',');
       if (!gPanData.has(key)) { try { gPanData.set(key, await api(`/api/lines?items=${p.tokens.map(encodeURIComponent).join(',')}&days=${days}`)); } catch (e) { gPanData.set(key, { error: e.message }); } } }));

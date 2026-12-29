@@ -1,9 +1,8 @@
 """BloombergDB backend. Read-only.
 
 Used for everything when the J-Quants archive is not on the machine (the office), and by sources.py to extend the
-archive's prices. Only public functions of the module are called, and only ones that are in BasketLab's data
-contract (C:\\BasketLab\\docs\\DATA_CONTRACT.md, section 4), so a database that passes BasketLab's contract check
-serves StockLab too:
+archive's prices. Only public functions of the module are called, and only ones in the data contract
+(docs\\DATA_CONTRACT.md, section 4), so a database that passes tools\\check_contract.py serves every page:
 
     get_universe()  get_prices([t], adjust=True)  scan_panel(ts, "close" / "turnover")  get_series(["TPX Index"])
     get_point(ts, field)  get_fundamentals(ts)  get_estimates(ts, fperiod="1BF")  get_events(ts, "earnings" / "dividend")

@@ -1,4 +1,4 @@
-r"""Export the attribute CSV for BasketLab from ffw's topix_index.db (TSE MasterOfIndex). No Bloomberg needed.
+r"""Export the attribute CSV for EquityLab from ffw's topix_index.db (TSE MasterOfIndex). No Bloomberg needed.
 
     python tools\export_jpx_master.py                 # DRY-RUN (only a summary of the contents and the reconciliation with the published weights)
     python tools\export_jpx_master.py --apply         # writes C:\BloombergDB\data\ref\jpx_master_YYYYMMDD.csv
@@ -130,7 +130,7 @@ def export(db: str, ref: str, keep_shares: bool = False):
         if tw_asof == asof and n_bad > max(5, 0.01 * int(both.sum())) and not keep_shares:
             out["index_shares"] = float("nan")
             rep.append(f"*** Verdict NG: for the same as-of date {n_bad} names are off by more than 0.02%pt → index_shares is NOT exported"
-                       " (BasketLab keeps using the published weight CSV). Only sector, size and Japanese name are exported.")
+                       " (EquityLab keeps using the published weight CSV). Only sector, size and Japanese name are exported.")
         elif tw_asof == asof:
             rep.append("Verdict OK: consistent with the published weights. index_shares is exported.")
         else:
@@ -163,7 +163,7 @@ def main():
     os.makedirs(dst, exist_ok=True)
     path = os.path.join(dst, f"jpx_master_{asof}.csv")
     out.to_csv(path, index=False, encoding="utf-8-sig")
-    print(f"\n→ {path}\n  BasketLab reads it automatically at the next start (python server.py). Check: python tools\\db_audit.py")
+    print(f"\n→ {path}\n  EquityLab reads it automatically at the next start (python server.py). Check: python tools\\db_audit.py")
 
 
 if __name__ == "__main__":

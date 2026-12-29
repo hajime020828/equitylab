@@ -189,7 +189,7 @@ if bbg.available():
              "r = dict(zip(t['keys'], next(x for x in t['rows'] if x[0] == '7203')));"
              "print(json.dumps(dict(mode=stock.status()['mode'], src=d['px']['src'], n=len(d['cal']), per=k['per'], pbr=k['pbr'], mcap=k['mcap'], sector=d['meta']['sector'],"
              "rows=len(t['rows']), rper=r['per'], rpbr=r['pbr'], rmcap=r['mcap'], q=len(d['fin']['quarterly']), mk=mk, fa=fa)))")
-    env = dict(os.environ, EQUITYLAB_SOURCE="bbg", EQUITYLAB_DATA=os.path.join(os.environ.get("TEMP", "."), "stocklab_smoke_bbg"), PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, EQUITYLAB_SOURCE="bbg", EQUITYLAB_DATA=os.path.join(os.environ.get("TEMP", "."), "equitylab_smoke_bbg"), PYTHONIOENCODING="utf-8")
     out = subprocess.run([sys.executable, "-c", probe], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), env=env, capture_output=True, text=True)
     try:
         import json

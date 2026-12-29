@@ -1,4 +1,4 @@
-r"""Create the report PDF for a saved basket from the command line (the BasketLab server must be running).
+r"""Create the report PDF for a saved basket from the command line (the EquityLab server must be running).
 
     python tools\make_report.py core10
     python tools\make_report.py LS_sample --bench syn:t100 --period 126 --out C:\tmp\ls.pdf
@@ -24,7 +24,7 @@ def call(url: str, body: dict | None = None, timeout: int = 180) -> bytes:
 
 
 def main():
-    ap = argparse.ArgumentParser(description="BasketLab report PDF")
+    ap = argparse.ArgumentParser(description="EquityLab report PDF")
     ap.add_argument("basket", help="basket name (baskets\\<name>.csv; for baskets on the BloombergDB side use bbg/<name>)")
     ap.add_argument("--bench", default="TPX Index")
     ap.add_argument("--period", type=int, default=252, help="analysis period (business days; 0 = all)")

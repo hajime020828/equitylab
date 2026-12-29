@@ -1,8 +1,7 @@
 /* Day: what happened on one market day, and the same facts as text for an AI to write a wrap from.
    Loaded before app.js; uses its helpers ($, F, api, esc, nav) and home.js (UNI, uniChips, uniPick, uniName, kpiBox). */
 'use strict';
-let DY = null, dyDate = '', dyLang = localStorage.getItem('stocklab-day-lang') || 'ja';
-const onDay = () => new URLSearchParams(location.search).get('view') === 'day' && !!$('#dy');
+let DY = null, dyDate = '', dyLang = localStorage.getItem('equitylab-day-lang') || 'ja';
 const DY_PROMPT = {
   ja: d => `あなたは日本株のマーケットコメントを書くストラテジストです。下の「事実」だけを使って、${d} の東京株式市場のマーケットラップを日本語で書いてください。
 
@@ -125,7 +124,7 @@ function drawDay() {
   $('#dyp').addEventListener('click', () => move(o.dates[i0 - 1]));
   $('#dyn').addEventListener('click', () => move(o.dates[i0 + 1]));
   $('#dyu').addEventListener('click', e => uniPick(e, () => dayPage(true)));
-  $('#dyl').addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt) return; dyLang = bt.dataset.l; localStorage.setItem('stocklab-day-lang', dyLang); document.querySelectorAll('#dyl button').forEach(u => u.classList.toggle('on', u === bt)); $('#dyt').value = dyPrompt(); });
+  $('#dyl').addEventListener('click', e => { const bt = e.target.closest('button'); if (!bt) return; dyLang = bt.dataset.l; localStorage.setItem('equitylab-day-lang', dyLang); document.querySelectorAll('#dyl button').forEach(u => u.classList.toggle('on', u === bt)); $('#dyt').value = dyPrompt(); });
   const copy = async msg => { const t = dyPrompt(), ok = await dyCopy(t); $(msg).textContent = ok ? `Copied (${t.length.toLocaleString()} characters, wrap in ${dyLang === 'ja' ? 'Japanese' : 'English'})` : 'Could not copy: select the text in the box at the foot of the page'; setTimeout(() => { if ($(msg)) $(msg).textContent = ''; }, 6000); };
   $('#dyc').addEventListener('click', () => copy('#dym'));
   $('#dyc2').addEventListener('click', () => copy('#dym2'));

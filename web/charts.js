@@ -9,7 +9,7 @@
 const Charts = (() => {
   const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
   const live = new Set();
-  const tip = () => document.getElementById('tip');
+  const tip = () => document.getElementById('tip') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'tip', hidden: true }));
 
   // Charts are drawn together at the end of the current task, before the browser paints: all heights are set first and all
   // widths read after that, so a page of eight charts costs one layout instead of eight.
@@ -28,7 +28,7 @@ const Charts = (() => {
   }
 
   function setup(cv, h) {
-    const dpr = window.devicePixelRatio || 1, w = cv._w;
+    const dpr = window.CHART_DPR || window.devicePixelRatio || 1, w = cv._w;       // the printed report sets CHART_DPR
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
     const g = cv.getContext('2d');
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -45,11 +45,12 @@ const Charts = (() => {
     return out;
   }
 
-  function range(series, zero) {
+  function range(series, zero, base) {
     let lo = Infinity, hi = -Infinity;
     for (const s of series) for (const a of [s.data, s.h, s.l, s.lo]) if (a) for (const v of a) if (v != null) { if (v < lo) lo = v; if (v > hi) hi = v; }
     if (lo === Infinity) return null;
-    if (zero || series.some(s => s.type === 'bar' || s.type === 'area')) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
+    if (base != null) { lo = Math.min(lo, base); hi = Math.max(hi, base); }
+    else if (zero || series.some(s => s.type === 'bar' || s.type === 'area')) { lo = Math.min(lo, 0); hi = Math.max(hi, 0); }
     if (hi === lo) { hi += Math.abs(hi) * 0.1 || 1; lo -= Math.abs(lo) * 0.1 || 0; }
     const pad = (hi - lo) * 0.06;
     return [lo === 0 ? 0 : lo - pad, hi === 0 ? 0 : hi + pad];
@@ -80,7 +81,7 @@ const Charts = (() => {
     const x = o.x, n = x.length;
     const sl = o.series.filter(s => s.axis !== 'r'), sr = o.series.filter(s => s.axis === 'r');
     const L = 54, R = sr.length ? 54 : 12, T = 8, B = 20, W = w - L - R, H = h - T - B;
-    const rl = o.rangeL || range(sl, o.zeroL), rr = range(sr, o.zeroR);
+    const rl = o.rangeL || range(sl, o.zeroL, o.base), rr = range(sr, o.zeroR);
     const text3 = css('--text3'), grid = css('--grid'), axis = css('--axis');
     if (!n || (!rl && !rr)) { g.fillStyle = text3; g.textAlign = 'center'; g.fillText(o.empty || 'No data', w / 2, h / 2); cv._hit = null; return; }
     const px = i => L + (n === 1 ? W / 2 : W * i / (n - 1));
@@ -103,7 +104,7 @@ const Charts = (() => {
     for (const s of o.series) {
       const y = s.axis === 'r' ? yr : yl, r = s.axis === 'r' ? rr : rl;
       if (!y) continue;
-      const d = s.data, y0 = y(Math.max(r[0], Math.min(r[1], 0)));
+      const d = s.data, y0 = y(Math.max(r[0], Math.min(r[1], (s.axis !== 'r' && o.base) || 0)));
       g.strokeStyle = g.fillStyle = s.color; g.lineWidth = s.width || 1.5; g.globalAlpha = s.alpha || 1;
       if (s.type === 'band') {
         g.globalAlpha = s.alpha || 0.13;
@@ -131,6 +132,7 @@ const Charts = (() => {
       } else {
         const step = s.type === 'step' || s.type === 'area';
         let open = false, lastX = 0, lastY = 0, firstX = 0;
+        g.setLineDash(s.dash || []);
         const close = () => { if (!open) return; g.stroke(); if (lastX === firstX) { g.beginPath(); g.arc(lastX, lastY, 2.5, 0, 7); g.fill(); g.beginPath(); } if (s.type === 'area') { g.lineTo(lastX, y0); g.lineTo(firstX, y0); g.closePath(); g.globalAlpha = 0.18; g.fill(); g.globalAlpha = s.alpha || 1; } open = false; };
         g.beginPath();
         for (let i = 0; i < n; i++) {
@@ -139,10 +141,11 @@ const Charts = (() => {
           if (!open) { g.moveTo(X, Y); firstX = X; open = true; } else { if (step) g.lineTo(X, lastY); g.lineTo(X, Y); }
           lastX = X; lastY = Y;
         }
-        close();
+        close(); g.setLineDash([]);
       }
       g.globalAlpha = 1;
     }
+    if (o.base != null && yl) { const Y = Math.round(yl(o.base)) + 0.5; g.strokeStyle = axis; g.lineWidth = 1; g.beginPath(); g.moveTo(L, Y); g.lineTo(L + W, Y); g.stroke(); }
     for (const hl of o.hlines || []) {
       const y = hl.axis === 'r' ? yr : yl;
       if (!y || hl.v == null) continue;
@@ -174,9 +177,12 @@ const Charts = (() => {
         const marks = (c.marks || []).filter(m => m.i === i && m.label).map(m => `<span>${m.label}</span>`).join('');
         const val = s => { const f = s.fmt || (s.axis === 'r' ? c.fmtR : c.fmtL) || String; return s.type === 'band' ? f(s.lo[i]) + ' – ' + f(s.data[i]) : s.type === 'candle' && s.o[i] != null ? `O ${f(s.o[i])}  H ${f(s.h[i])}  L ${f(s.l[i])}  C ${f(s.data[i])}` : f(s.data[i]); };
         const rows = c.series.filter(s => s.data[i] != null && s.tip !== false).map(s => `<div><i style="background:${s.color}"></i><span>${s.name}</span>${val(s)}</div>`).join('');
-        show(e, `<b>${c.x[i]}</b>${rows}${marks ? '<div>' + marks + '</div>' : ''}`);
+        show(e, `<b>${c.x[i]}</b>${rows}${marks ? '<div>' + marks + '</div>' : ''}${c.extra ? c.extra(i) : ''}`);
       });
       cv.addEventListener('mouseleave', () => { const c = cv._cfg.o; c.hover = null; if (cv._hit) hover(cv, null); tip().hidden = true; });
+      const touch = e => { const t = e.touches[0]; if (t) cv.dispatchEvent(new MouseEvent('mousemove', { clientX: t.clientX, clientY: t.clientY })); };
+      cv.addEventListener('touchstart', touch, { passive: true }); cv.addEventListener('touchmove', touch, { passive: true });
+      cv.addEventListener('touchend', () => cv.dispatchEvent(new MouseEvent('mouseleave')));
     }
   }
 
@@ -253,5 +259,13 @@ const Charts = (() => {
     const lo = Math.min(...v), hi = Math.max(...v), y = u => h - 2 - (hi > lo ? (u - lo) / (hi - lo) : 0.5) * (h - 4);
     g.strokeStyle = color; g.lineWidth = 1.2; g.beginPath(); v.forEach((u, i) => { const X = 1 + (w - 2) * i / (v.length - 1); i ? g.lineTo(X, y(u)) : g.moveTo(X, y(u)); }); g.stroke();
   }
-  return { ts: (cv, o) => later(cv, 'ts', o), cat: (cv, o) => later(cv, 'cat', o), spark, css, redraw };
+  // Lines in a box whose height the page's CSS sets: colours may be given as CSS variables ('--accent'), fill shades down to the base
+  function line(el, d) {
+    let cv = el.querySelector('canvas'); if (!cv) { el.textContent = ''; cv = el.appendChild(document.createElement('canvas')); }
+    const col = c => c && c.startsWith('--') ? css(c) : c;
+    later(cv, 'ts', { x: d.x, height: el.clientHeight || 220, base: d.base, fmtL: d.tfmt || d.fmt, extra: d.extra,
+      marks: (d.marks || []).map(m => ({ i: m.i, color: col(m.color || '--warn') })),
+      series: d.series.map(s => ({ name: s.name, data: s.data, color: col(s.color), width: s.width || 2, dash: s.dash, type: s.fill ? 'area' : 'line', fmt: d.fmt })) });
+  }
+  return { ts: (cv, o) => later(cv, 'ts', o), cat: (cv, o) => later(cv, 'cat', o), line, spark, css, redraw };
 })();

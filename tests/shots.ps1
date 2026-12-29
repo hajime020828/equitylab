@@ -5,7 +5,7 @@ $edge = @("${env:ProgramFiles(x86)}\Microsoft\Edge\Application\msedge.exe", "$en
 if (-not $edge) { Write-Error "Edge not found"; exit 1 }
 New-Item -ItemType Directory -Force $Out | Out-Null
 $Out = (Resolve-Path $Out).Path
-$prof = Join-Path $env:TEMP "stocklab_shots_profile"
+$prof = Join-Path $env:TEMP "equitylab_shots_profile"
 $pages = @(@("home", "/"), @("screen", "/?view=screen"), @("ov", "/?code=$Code#ov"), @("tech", "/?code=$Code#tech"), @("val", "/?code=$Code#val"), @("sd", "/?code=$Code#sd"), @("fin", "/?code=$Code#fin"), @("disc", "/?code=$Code#disc"))
 foreach ($p in $pages) {
     $png = Join-Path $Out "$($p[0]).png"

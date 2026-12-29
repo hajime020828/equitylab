@@ -6,12 +6,12 @@ from __future__ import annotations
 import os
 import sys
 
-os.environ["STOCKLAB_SOURCE"] = "archive"          # the default is BloombergDB; these checks compare against the archive
+os.environ["EQUITYLAB_SOURCE"] = "archive"          # the default is BloombergDB; these checks compare against the archive
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-import collect  # noqa: E402
-import sources as S  # noqa: E402
-import stock  # noqa: E402
+from equitylab import collect  # noqa: E402
+from equitylab import sources as S  # noqa: E402
+from equitylab import stock  # noqa: E402
 
 fails = []
 
@@ -72,9 +72,9 @@ except ValueError:
 
 
 # technical indicators: the summary equals the last value of each series; known answers on simple inputs
-import screen  # noqa: E402
-import tech as T  # noqa: E402
-import valuation as V  # noqa: E402
+from equitylab import screen  # noqa: E402
+from equitylab import tech as T  # noqa: E402
+from equitylab import valuation as V  # noqa: E402
 
 check("moving average and RSI on known inputs", T.sma([1, 2, 3, 4, 5], 3) == [None, None, 2.0, 3.0, 4.0]
       and T.rsi([float(x) for x in range(1, 40)])[-1] == 100.0 and T.rsi([float(x) for x in range(40, 1, -1)])[-1] == 0.0)
@@ -133,10 +133,10 @@ check("financial company: no debt or free cash flow measures (8306)", all(y["deb
 check("ETF has an empty statements block (1306)", not (stock.detail("1306")["ar"].get("stm") or {}).get("years"))
 
 # market dashboard
-import market  # noqa: E402
+from equitylab import market  # noqa: E402
 m_ = market.overview()
 ix_ = {i_["code"]: i_ for i_ in m_["indices"]}
-import charts as charts_
+from equitylab import charts as charts_
 b_ = charts_.bars(["6758", "7203", "9999"], 250)
 d_ = stock.detail("6758")
 i_ = d_["cal"].index(b_["dates"][0])
@@ -162,7 +162,7 @@ for r_ in co_:
 off_ = [s_["name"] for s_ in m_["sectors"] if abs(acc_[s_["name"]][0] / acc_[s_["name"]][1] - s_["r1d"]) > 0.012]
 check("market: each sector index moves with its constituents", not off_, off_)
 
-import day as day_  # noqa: E402
+from equitylab import day as day_  # noqa: E402
 f_ = day_.facts()
 tp_ = next(x for x in f_["indices"] if x["code"] == "0000")
 bq_ = f_["breadth"]
@@ -174,9 +174,9 @@ check("day page: an earlier day and another universe", p_["date"] == f_["dates"]
 
 # BloombergDB alone (the office): the same page and table without the archive, in a separate process
 import subprocess  # noqa: E402
-import bbg  # noqa: E402
+from equitylab import bbg  # noqa: E402
 if bbg.available():
-    probe = ("import json, stock, screen, market, charts, factors, day; d = stock.detail('7203'); t = screen.build(); k = d['kpi'];"
+    probe = ("import json; from equitylab import stock, screen, market, charts, factors, day; d = stock.detail('7203'); t = screen.build(); k = d['kpi'];"
              "f = factors.table('t500'); fk = f['keys'].index('value'); v = f['factors'][0]; an = d['fin']['analyst']; dy = day.facts();"
              "fa = dict(n=f['n'], nf=len(f['factors']), ls=v['ls']['m1'], q=v['q']['m1'], hist=len(f['hist']['m1']['rows']), rows=len(f['rows']),"
              "rng=[min(r[fk] for r in f['rows'] if r[fk] is not None), max(r[fk] for r in f['rows'] if r[fk] is not None)], path=f['path']['value'][-1], m3=v['ls']['m3'],"
@@ -189,7 +189,7 @@ if bbg.available():
              "r = dict(zip(t['keys'], next(x for x in t['rows'] if x[0] == '7203')));"
              "print(json.dumps(dict(mode=stock.status()['mode'], src=d['px']['src'], n=len(d['cal']), per=k['per'], pbr=k['pbr'], mcap=k['mcap'], sector=d['meta']['sector'],"
              "rows=len(t['rows']), rper=r['per'], rpbr=r['pbr'], rmcap=r['mcap'], q=len(d['fin']['quarterly']), mk=mk, fa=fa)))")
-    env = dict(os.environ, STOCKLAB_SOURCE="bbg", STOCKLAB_DATA=os.path.join(os.environ.get("TEMP", "."), "stocklab_smoke_bbg"), PYTHONIOENCODING="utf-8")
+    env = dict(os.environ, EQUITYLAB_SOURCE="bbg", EQUITYLAB_DATA=os.path.join(os.environ.get("TEMP", "."), "stocklab_smoke_bbg"), PYTHONIOENCODING="utf-8")
     out = subprocess.run([sys.executable, "-c", probe], cwd=os.path.dirname(os.path.dirname(os.path.abspath(__file__))), env=env, capture_output=True, text=True)
     try:
         import json

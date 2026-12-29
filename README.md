@@ -1,11 +1,10 @@
 # EquityLab
 
 One server for the market, single stocks, factors, charts and baskets (the former EquityLab and BasketLab).
-`python server.py` → http://127.0.0.1:8791/ ; the basket side is the `basket\` package, served under `/basket/`
-(its own README: `basket\README.md`; its library is `basket\data\basketlab.db`, not in the repository).
-Still double between the two sides, to be removed in turn: the chart code (`static\charts.js` and
-`basket\static\charts.js`), the market page (`market.py` and `basket\market.py`), the factor definitions
-(`factors.py` ranks, `basket\factor.py` model exposures) and the price panel (each side loads its own).
+`python server.py` → http://127.0.0.1:8791/ ; baskets are served under `/basket/` (notes on them: `docs\BASKETS.md`).
+Still double between the two sides, to be removed in turn: the chart code (`web\charts.js` and `web\basket\charts.js`),
+the market page (`equitylab\market.py` and `equitylab\basket\market.py`), the factor definitions (`equitylab\factors.py`
+ranks, `equitylab\basket\factor.py` model exposures) and the price panel (each side loads its own).
 
 
 Single-stock analysis and a market screener for Japanese equities: price and technical indicators, valuation against
@@ -18,7 +17,7 @@ run.bat                      start the server and open http://127.0.0.1:8791/
 python server.py --no-open   same, without opening the browser
 python collect.py daily      collect today's public files (run once a day, see below)
 python collect.py status     what has been collected
-python screen.py             rebuild the screener table now (otherwise built when first needed)
+python -m equitylab.screen          rebuild the screener table now (otherwise built when first needed)
 python tests\smoke.py        checks (needs the archive; no network)
 ```
 
@@ -29,8 +28,8 @@ BloombergDB alone" below.
 ## Source of prices and financials
 
 BloombergDB is the base: when it can be opened it is used for prices, financials, the market page and the chart wall
-(`STOCKLAB_SOURCE=auto`, the default). The J-Quants archive is used only where there is no BloombergDB, or with
-`STOCKLAB_SOURCE=archive`. Reported short positions are no longer shown anywhere (they cannot be had in the office);
+(`EQUITYLAB_SOURCE=auto`, the default). The J-Quants archive is used only where there is no BloombergDB, or with
+`EQUITYLAB_SOURCE=archive`. Reported short positions are no longer shown anywhere (they cannot be had in the office);
 the collector and the store still hold them.
 
 With BloombergDB the market page reads its series: TOPIX, Nikkei 225, MSCI Japan, TSE REIT, S&P 500, Nasdaq 100,
@@ -70,11 +69,11 @@ URL: `/?code=7203#sd` (tabs `ov`, `tech`, `val`, `sd`, `fin`, `disc`), `/?view=s
 |---|---|---|
 | Prices, TOPIX, earnings summaries, short-sale share | J-Quants archive (`C:\JQuantsAPI\data\jquants.duckdb`) | Frozen at 2026-11-24. Prices from 2008. |
 | Prices after the archive | BloombergDB, when it holds later dates | Spliced on the last common date. |
-| Short positions, margin balances, JSF balances and fee, lists | Archive for history, then `data\stocklab.db` from `collect.py` | See the gaps below. |
+| Short positions, margin balances, JSF balances and fee, lists | Archive for history, then `data\collected.db` from `collect.py` | See the gaps below. |
 | Annual securities reports | EDINET database (`EDINET\edinet_full_data.db`) | |
 | Timely disclosures | TDnet store (`C:\JQuantsAPI\TDnet\tdnet_store.db`) | List only. Not collected here: the TDnet site disallows crawling. |
 
-Paths are in `config.py`; each can be overridden with an environment variable `STOCKLAB_*`.
+Paths are in `equitylab\config.py`; each can be overridden with an environment variable `EQUITYLAB_*` (the older `STOCKLAB_*` and `BASKETLAB_*` names still work).
 
 ### Collection
 
@@ -116,9 +115,9 @@ BloombergDB instead. Nothing is installed and nothing is edited: copy the folder
 
 | Setting (environment variable) | Default | Meaning |
 |---|---|---|
-| `STOCKLAB_SOURCE` | `auto` | `auto` = the archive when its file exists, otherwise BloombergDB; `archive`; `bbg` |
-| `STOCKLAB_DB_MODULE` | `bloombergdb` | Module with the BloombergDB public functions, or an adapter (the one written for BasketLab works) |
-| `STOCKLAB_DB_PATH` | | Directory to import that module from, when it is not installed (for example `C:\BasketLab`) |
+| `EQUITYLAB_SOURCE` | `auto` | `auto` = the archive when its file exists, otherwise BloombergDB; `archive`; `bbg` |
+| `EQUITYLAB_DB_MODULE` | `bloombergdb` | Module with the BloombergDB public functions, or an adapter (the one written for BasketLab works) |
+| `EQUITYLAB_DB_PATH` | | Directory to import that module from, when it is not installed (for example `C:\BasketLab`) |
 
 Only public functions are called, and only ones listed in BasketLab's data contract
 (`C:\BasketLab\docs\DATA_CONTRACT.md`, section 4), with the units stated there: `get_universe`, `get_prices`,
@@ -191,7 +190,7 @@ What differs from the archive:
   changes over 4 and 13 weekly rows; the surprise is the EPS announced against the consensus before it. The database
   holds no future announcement dates: the next one is estimated as the same announcement a year earlier, moved to a
   weekday, and is marked "≈" wherever it shows.
-- **Baskets and panels (Charts).** `baskets.py` reads the basket files BasketLab writes (`config.BASKETS`). "Basket
+- **Baskets and panels (Charts).** `equitylab\lines.py` reads the basket files BasketLab writes (`config.BASKETS`). "Basket
   holdings" charts every holding; "Baskets" draws each basket as one line against TOPIX; "My panels" draws any mix of
   listings, indices and baskets together, one panel a line of text (`Title: 7203, TOPIX, b:banks`). A basket's line
   starts at 100 on the first day shown and holds the positions from there, on split-adjusted closes.
@@ -219,21 +218,26 @@ What differs from the archive:
 ## Files
 
 ```
-server.py     HTTP server and JSON API (/api/universe, /api/stock?code=, /api/screener, /api/market, /api/day, /api/bars, /api/screens, /api/status)
-stock.py      builds the payload for one stock and the start-page screens
-tech.py       technical indicators (series for the tab, latest values for the summary and the screener)
-valuation.py  multiples today and through time
-fundamentals.py  statements, ratios and segments by year from the annual reports
-day.py        one market day as facts and as text for an AI (the Day page)
-factors.py    factor scores within a universe, what their fifths earned, and the rows the Factors page crosses and combines
-charts.py     bars of many listings at once, for the chart wall
-market.py     indices, sectors, flows, short selling and global figures for the start page
-screen.py     the screener table for every listing, and its cache
-sources.py    read-only access to the archive, EDINET and TDnet
-bbg.py        read-only access to BloombergDB (everything, when there is no archive)
-ref/          TSE-33 sector seed file, used with BloombergDB
-collect.py    public-file collection and parsers
-store.py      SQLite store for collected data
-static/       index.html, style.css, charts.js (canvas charts), home.js (market page), summary.js (Overview tab), grid.js (chart wall), day.js (Day page), factors.js (Factors page), app.js
-tests/        smoke.py, shots.ps1 (screenshots of every tab with headless Edge)
+server.py, run.bat       start the app            collect.py, collect.bat   collect the public files
+equitylab/               the Python package
+  server.py              HTTP server and JSON API; hands /basket/ to basket\web.py
+  config.py              every path, and the environment variables that override them
+  bbg.py, sources.py     read-only access to BloombergDB / to the archive, EDINET and TDnet
+  market.py, day.py      the market page / one market day as facts and as text for an AI
+  stock.py               one stock; with tech.py (indicators), valuation.py (multiples), fundamentals.py (statements)
+  screen.py              the screener table for every listing, and its cache
+  factors.py             factor scores within a universe, what their fifths earned; keeps each day's scores
+  charts.py, lines.py    bars of many listings for the chart wall / one line per stock, index or basket
+  dbview.py              what the database holds (the Data page)
+  collect.py, collected.py   public-file collection and its SQLite store
+  basket/                baskets: engine.py (analysis), detail.py, extras.py, factor.py (risk model), ideas.py,
+                         market.py, store.py (the library), web.py (its HTTP API)
+web/                     the pages: index.html, style.css, app.js, charts.js, home.js, day.js, summary.js, factors.js,
+                         grid.js, db.js;  web/basket/ the basket pages and the PDF report
+ref/                     TSE-33 sector seed, themes for basket ideas
+bloomberg/               fields and series wanted from Bloomberg, and the probes to run at the terminal
+tools/                   database audit, contract check, backfill plan, report PDF, seed makers
+tests/                   smoke.py, basket_smoke.py, basket_store_test.py, basket_bench.py, shots.ps1
+docs/                    BASKETS.md, DATA_CONTRACT.md, DB_REQUIREMENTS.md, GLOSSARY_EN.md, MAINTENANCE.md
+data/                    not in the repository: collected.db, baskets.db (the basket library), factors.db, cache\, raw\
 ```

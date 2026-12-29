@@ -1,11 +1,8 @@
-# data never goes to the repository: JPX / JSF files may not be redistributed, and the caches are rebuilt
+# runtime data never goes to the repository: JPX / JSF files may not be redistributed, caches are rebuilt,
+# and the basket library is the user's own
 data/
 out/
 __pycache__/
 *.pyc
 bloomberg/probe_result.json
 .env
-basket/data/
-basket/cache/
-basket/out/
-basket/baskets/

@@ -4,11 +4,12 @@
 const G_PAGE = 24, G_MAX = 240;
 const G_RANGES = [['3M', 63], ['6M', 126], ['1Y', 250], ['2Y', 500], ['5Y', 1260]];
 const G_LISTS = [['gain', 'Gainers'], ['lose', 'Losers'], ['active', 'Most traded'], ['high', 'Near 52-week high'], ['sector', 'Sector'], ['size', 'Size'], ['preset', 'Preset'],
-  ['screen', 'Screener filter'], ['mine', 'My list'], ['index', 'Indices'], ['secidx', 'Sector indices']];
+  ['screen', 'Screener filter'], ['mine', 'My list'], ['index', 'Indices'], ['secidx', 'Sector indices'],
+  ['basket', 'Basket holdings'], ['baskets', 'Baskets'], ['panels', 'My panels']];
 const G_PER = [['chg', '1D'], ['r1w', '1W'], ['r1m', '1M'], ['r3m', '3M']];
 const G_SORT = [['', 'List order'], ['mcap', 'Market cap'], ['chg', '1D'], ['r1m', '1M'], ['r3m', '3M'], ['r1y', '1Y'], ['va', 'Traded value']];
 const G_SIZE = { s: 210, m: 320, l: 480 };
-const GDEF = () => ({ list: 'gain', per: 'chg', sec: '', size: '', preset: 'Momentum', codes: '', days: 250, type: 'candle', ma: true, vol: true, tile: 'm', sort: '' });
+const GDEF = () => ({ list: 'gain', per: 'chg', sec: '', size: '', preset: 'Momentum', codes: '', days: 250, type: 'candle', ma: true, vol: true, tile: 'm', sort: '', basket: '', panels: '', rel: false });
 let GO = GDEF();
 try { GO = Object.assign(GDEF(), JSON.parse(localStorage.getItem('stocklab-charts') || '{}')); } catch (e) { GO = GDEF(); }
 const gBars = new Map();                                  // kind|days|code → { dates, lead, weekly, b: [o, h, l, c, v] }
@@ -16,6 +17,15 @@ const gDrawn = new WeakMap();                             // canvas → what was
 let gItems = [], gShown = 0, gBusy = false, gSeen = null, gTimer = 0;
 const onCharts = () => new URLSearchParams(location.search).get('view') === 'charts' && !!$('#gw');
 const gKind = () => GO.list === 'index' || GO.list === 'secidx' ? 'index' : 'stock';
+let GB = [];                                              // baskets: [{ id, name, source, n, long, short, positions: [{ code, w }] }]
+const gPanelMode = () => GO.list === 'baskets' || GO.list === 'panels';
+const G_PANELS_HELP = 'One panel a line: a title, a colon, then what to draw together. A listing code (7203), an index (TOPIX, NKY, TPNBNK, SPX) or a basket (b:name).';
+const gPanelsDefault = () => ['Indices: TOPIX, NKY', 'Megabanks against the sector: 8306, 8316, 8411, TPNBNK'].concat(GB.length ? [`Baskets: ${GB.slice(0, 4).map(b => 'b:' + b.id).join(', ')}, TOPIX`] : []).join('\n');
+function gPanels() {
+  if (GO.list === 'baskets') return GB.map(b => ({ title: `${b.name}`, sub: `${b.n} names${b.short ? `, ${b.long} long / ${b.short} short` : ''} · ${b.source}`, tokens: ['b:' + b.id, 'TOPIX'], basket: b.id }));
+  return (GO.panels || gPanelsDefault()).split('\n').map(l => l.trim()).filter(Boolean).map(l => { const k = l.indexOf(':'), named = k > 0 && !/^b$/i.test(l.slice(0, k).trim()) && !/^[0-9][0-9A-Z]{3}$/i.test(l.slice(0, k).trim());
+    const body = named ? l.slice(k + 1) : l, tokens = body.split(/[,;]+|\s{2,}/).map(x => x.trim()).filter(Boolean); return { title: named ? l.slice(0, k).trim() : tokens.join(', '), sub: '', tokens }; }).filter(p => p.tokens.length);
+}
 const gCompany = r => r.sector && r.sector !== 'Not in TSE-33';
 
 function gridList(t) {
@@ -32,6 +42,11 @@ function gridList(t) {
   else if (GO.list === 'preset') { const keep = JSON.stringify(SS); setPreset(GO.preset); const cur = SS.preset; Object.assign(SS, { mk: [], sec: '', size: '', q: '' }); rows = screenRows(t).filter(inUni); Object.keys(SS).forEach(k => delete SS[k]); Object.assign(SS, JSON.parse(keep));
     const p = PRESETS.find(u => u[0] === cur); note = p ? `${uniName()} · ${p[4]}` : ''; }
   else if (GO.list === 'screen') { rows = screenRows(t); note = 'the filter and order now set in the screener'; }
+  else if (GO.list === 'basket') { const b = GB.find(x => x.id === GO.basket) || GB[0];
+    if (!b) return { items: [], note: 'no basket files found', total: 0 };
+    const it = b.positions.map(p => { const r = t.by.get(p.code); return { code: p.code, name: r ? r.name : (U.find(u => u[0] === p.code) || [])[1] || '', r, w: p.w }; });
+    if (GO.sort) it.sort((x, y) => ((y.r || {})[GO.sort] ?? -Infinity) - ((x.r || {})[GO.sort] ?? -Infinity));
+    return { items: it.slice(0, G_MAX), note: `${b.name} (${b.source}), ${GO.sort ? 'sorted' : 'largest weight first'}`, total: it.length }; }
   else if (GO.list === 'mine') { const codes = [...new Set(GO.codes.toUpperCase().split(/[^0-9A-Z]+/).filter(c => /^[0-9A-Z]{4}$/.test(c)))];
     return { items: codes.map(c => t.by.get(c) ? item(t.by.get(c)) : { code: c, name: (U.find(u => u[0] === c) || [])[1] || '', r: null }), note: 'codes separated by a space or a comma; kept in this browser', total: codes.length }; }
   if (GO.sort && GO.list !== 'mine') rows = by(rows, GO.sort);
@@ -51,7 +66,7 @@ async function chartWall() {
   if (qs.get('list') && G_LISTS.some(l => l[0] === qs.get('list'))) { GO.list = qs.get('list'); if (qs.get('sec')) GO.sec = qs.get('sec'); if (qs.get('codes')) GO.codes = qs.get('codes'); history.replaceState(null, '', '/?view=charts'); }
   if (!SCR) $('#main').innerHTML = '<div class="empty">Loading…</div>';
   let t;
-  try { [t] = await Promise.all([screenData(), !MK ? api('/api/market').then(m => { MK = m; }) : null]); }
+  try { [t] = await Promise.all([screenData(), !MK ? api('/api/market').then(m => { MK = m; }) : null, api('/api/baskets').then(b => { GB = b; }).catch(() => { GB = []; })]); }
   catch (e) { if (me === nav) $('#main').innerHTML = `<div class="empty">${esc(e.message)}</div>`; return; }
   if (me !== nav) return;
   const sectors = [...new Set(t.list.map(r => r.sector).filter(x => x && x !== 'Not in TSE-33'))].sort(), sizes = [...new Set(t.list.map(r => r.size).filter(Boolean))].sort();
@@ -86,8 +101,8 @@ async function chartWall() {
     localStorage.setItem('stocklab-charts', JSON.stringify(GO)); $('#gg').style.setProperty('--gw', G_SIZE[GO.tile] + 'px'); gridRedraw(); });
   $('#gu').addEventListener('click', e => uniPick(e, again));
   $('#gsort').addEventListener('change', e => { GO.sort = e.target.value; again(); });
-  $('#garg').addEventListener('change', e => { const el = e.target; if (el.id === 'gsec') GO.sec = el.value; else if (el.id === 'gsize') GO.size = el.value; else if (el.id === 'gpre') GO.preset = el.value; else if (el.id === 'gcodes') GO.codes = el.value; else return; again(); });
-  $('#garg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'); if (!b) return; GO.per = b.dataset.p; again(); });
+  $('#garg').addEventListener('change', e => { const el = e.target; if (el.id === 'gsec') GO.sec = el.value; else if (el.id === 'gsize') GO.size = el.value; else if (el.id === 'gpre') GO.preset = el.value; else if (el.id === 'gcodes') GO.codes = el.value; else if (el.id === 'gbk') GO.basket = el.value; else if (el.id === 'gpan') GO.panels = el.value; else return; again(); });
+  $('#garg').addEventListener('click', e => { const b = e.target.closest('button[data-p]'), x = e.target.closest('button[data-x]'); if (x) { if (x.dataset.x === 'rel') GO.rel = !GO.rel; else GO.panels = ''; again(); return; } if (!b) return; GO.per = b.dataset.p; again(); });
   $('#garg').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'gcodes') e.target.blur(); });
   $('#gmore').addEventListener('click', e => { if (e.target.closest('button')) gridMore(); });
   const gg = $('#gg');
@@ -109,13 +124,20 @@ function gridArgs(sectors, sizes) {
     : l === 'size' ? `<label>Size</label>${sel('gsize', sizes, GO.size)}`
     : l === 'preset' ? `<label>Preset</label>${sel('gpre', PRESETS.map(p => p[0]), GO.preset)}`
     : l === 'mine' ? `<label>Codes</label><input id="gcodes" value="${esc(GO.codes)}" placeholder="7203 6758 9984 …" spellcheck="false" autocomplete="off">`
+    : l === 'basket' ? `<label>Basket</label><select id="gbk">${GB.map(b => `<option value="${esc(b.id)}"${b.id === GO.basket ? ' selected' : ''}>${esc(b.name)} (${b.n}) · ${esc(b.source)}</option>`).join('')}</select>${GB.length ? '' : '<span class="mute">no basket files found</span>'}`
+    : l === 'baskets' ? `<label></label><span class="mute">Each basket as one line from 100, the positions held from the first day shown, against TOPIX.</span><div class="chips"><button data-x="rel" class="${GO.rel ? 'on' : ''}" title="Every line divided by the last one of its panel">Relative to the last line</button></div>`
+    : l === 'panels' ? `<label title="${esc(G_PANELS_HELP)}">Panels</label><textarea id="gpan" rows="${Math.min(10, Math.max(3, (GO.panels || gPanelsDefault()).split('\n').length + 1))}" spellcheck="false" placeholder="${esc(G_PANELS_HELP)}">${esc(GO.panels || gPanelsDefault())}</textarea>
+        <div class="chips"><button data-x="rel" class="${GO.rel ? 'on' : ''}" title="Every line divided by the last one of its panel">Relative to the last line</button><button data-x="reset" title="Back to the example">Example</button></div><span class="mute">${esc(G_PANELS_HELP)} Leave the box to draw.</span>`
     : l === 'screen' ? `<label></label><a href="/?view=screen" data-view="screen">Change the filter in the screener</a>` : '';
   $('#garg').hidden = !$('#garg').innerHTML;
-  $('#guni').hidden = ['size', 'screen', 'mine', 'index', 'secidx'].includes(l);
-  $('#gsort').disabled = l === 'mine' || l === 'index';
+  $('#guni').style.display = ['size', 'screen', 'mine', 'index', 'secidx', 'basket', 'baskets', 'panels'].includes(l) ? 'none' : '';
+  $('#guni').hidden = ['size', 'screen', 'mine', 'index', 'secidx', 'basket', 'baskets', 'panels'].includes(l);
+  $('#gsort').disabled = l === 'mine' || l === 'index' || gPanelMode();
+  $('#gt').style.opacity = gPanelMode() ? .35 : 1;
 }
 
 function gridFill(t) {
+  if (gPanelMode()) return panelFill();
   const L = gKind() === 'index' ? gridIndices() : gridList(t);
   gItems = L.items; gShown = 0;
   $('#gn').textContent = `${L.total.toLocaleString()} ${gKind() === 'index' ? 'indices' : 'listings'}${L.total > gItems.length ? `, first ${gItems.length}` : ''}${L.note ? ' · ' + L.note : ''}`;
@@ -151,7 +173,7 @@ function gridFoot() {
 
 function gridTile(i) {
   const mk = GO.list === 'gain' || GO.list === 'lose' ? GO.per : ['chg', 'r1m', 'r3m', 'r1y'].includes(GO.sort) ? GO.sort : '', mkName = { chg: '1D', r1w: '1W', r1m: '1M', r3m: '3M', r1y: '1Y' }[mk];
-  const r = i.r, sub = r ? [mk && r[mk] != null ? `<span class="${F.cls(r[mk])}">${mkName} ${F.spct(r[mk])}</span>` : '', esc(r.sector), F.yen(r.mcap), r.per != null ? 'P/E ' + F.x(r.per) : '', r.pbr != null ? 'P/B ' + F.x(r.pbr, 2) : ''].filter(Boolean).join(' · ')
+  const r = i.r, sub = r ? [i.w != null ? `<b>${(i.w * 100).toFixed(1)}%</b>` : '', mk && r[mk] != null ? `<span class="${F.cls(r[mk])}">${mkName} ${F.spct(r[mk])}</span>` : '', esc(r.sector), F.yen(r.mcap), r.per != null ? 'P/E ' + F.x(r.per) : '', r.pbr != null ? 'P/B ' + F.x(r.pbr, 2) : ''].filter(Boolean).join(' · ')
     : i.ix ? ['1D ' + F.spct(i.ix.r1d), '1M ' + F.spct(i.ix.r1m), '1Y ' + F.spct(i.ix.r1y)].join(' · ') : '';
   const stock = gKind() === 'stock';
   return `<div class="gtile${stock ? ' rowlink' : ''}" id="gt-${i.code.replace(/\W/g, '_')}"${stock ? ` data-go="${i.code}" data-tab="tech"` : ''}>
@@ -170,7 +192,7 @@ function gridPaint(code) {
   el.querySelector('.gv').innerHTML = last == null ? '' : `${dg ? F.n(last, dg) : F.px(last)} <i class="${F.cls(chg)}" title="Change over the period shown">${(G_RANGES.find(u => u[1] === GO.days) || [''])[0]} ${F.spct(chg)}</i>`;
   gridDraw(cv, s);
 }
-function gridRedraw() { if (!onCharts()) return; gItems.slice(0, gShown).forEach(i => gridPaint(i.code)); }
+function gridRedraw() { if (!onCharts()) return; if (gPanelMode()) return panelDraw(); gItems.slice(0, gShown).forEach(i => gridPaint(i.code)); }
 window.addEventListener('resize', () => { clearTimeout(gTimer); gTimer = setTimeout(gridRedraw, 150); });
 
 const gFill = a => { const out = a.slice(); let p = null; for (let i = 0; i < out.length; i++) { if (out[i] == null) out[i] = p; else p = out[i]; } return out; };
@@ -250,4 +272,39 @@ function gridCross(cv, clientX) {
   let prev = null; for (let j = k - 1; j >= 0; j--) if (c[j] != null) { prev = c[j]; break; }
   const ch = prev ? c[k] / prev - 1 : null;
   foot.innerHTML = `<b>${d.s.dates[k]}</b>${d.s.weekly ? ' wk' : ''} · ${o[k] != null ? `O ${p(o[k])} H ${p(h[k])} L ${p(l[k])} C ` : ''}${p(c[k])} <span class="${F.cls(ch)}">${F.spct(ch)}</span>${v[k] ? ' · ' + F.sh(v[k]) : ''}`;
+}
+
+/* ── panels: several lines in one chart, each from 100 on the first day shown; a wall of such charts ── */
+let gPan = [], gPanRun = 0;
+const gPanData = new Map();                               // days|tokens → answer of /api/lines
+async function panelFill() {
+  const run = ++gPanRun, days = GO.days;
+  gItems = []; gShown = 0; gridFoot();
+  gPan = gPanels().slice(0, 60);
+  $('#gn').textContent = `${gPan.length} panel${gPan.length === 1 ? '' : 's'} · every line starts at 100 on the first day shown${GO.rel ? ', then divided by the last line of the panel' : ''}`;
+  $('#gg').innerHTML = gPan.length ? gPan.map((p, k) => `<div class="gtile gpanel" id="gp-${k}"><div class="gh"><span class="el" title="${esc(p.title)}"><b>${esc(p.title)}</b></span>${p.basket ? `<a class="gv" data-bk="${esc(p.basket)}" title="Chart every holding">holdings ›</a>` : ''}</div>
+    <div class="legend gpl"></div><canvas></canvas><div class="gf">${esc(p.sub) || '&nbsp;'}</div></div>`).join('') : '<div class="empty">No panel. Write one a line above.</div>';
+  $('#main').scrollTop = 0;
+  $('#gg').onclick = e => { const a = e.target.closest('a[data-bk]'); if (!a) return; GO.list = 'basket'; GO.basket = a.dataset.bk; localStorage.setItem('stocklab-charts', JSON.stringify(GO)); chartWall(); };
+  for (let k = 0; k < gPan.length; k += 6) {              // six panels at a time
+    await Promise.all(gPan.slice(k, k + 6).map(async p => { const key = days + '|' + p.tokens.join(',');
+      if (!gPanData.has(key)) { try { gPanData.set(key, await api(`/api/lines?items=${p.tokens.map(encodeURIComponent).join(',')}&days=${days}`)); } catch (e) { gPanData.set(key, { error: e.message }); } } }));
+    if (run !== gPanRun || !onCharts() || !gPanelMode()) return;
+    panelDraw(k, k + 6);
+  }
+}
+function panelDraw(a = 0, b = gPan.length) {
+  const c = C(), cols = [c.a, c.c2, c.c3, c.c4, c.c5, c.c6, c.neg, c.b];
+  gPan.slice(a, b).forEach((p, j) => {
+    const el = document.getElementById('gp-' + (a + j)), d = gPanData.get(GO.days + '|' + p.tokens.join(',')); if (!el || !d) return;
+    const cv = el.querySelector('canvas'), lg = el.querySelector('.gpl');
+    if (d.error || !d.lines.length) { cv.hidden = true; lg.innerHTML = `<span class="mute">${esc(d.error || 'Nothing held for: ' + p.tokens.join(', '))}</span>`; return; }
+    const base = x => { const f = x.find(v => v != null); return x.map(v => v == null || !f ? null : v / f * 100); };
+    let L = d.lines.map((l, i) => ({ name: l.name, key: l.key, kind: l.kind, data: base(l.c), color: l.kind === 'index' && d.lines.length > 1 && /^(TOPIX|TPX|0000)$/i.test(l.key) ? c.b : cols[i % cols.length] }));
+    if (GO.rel && L.length > 1) { const ref = L[L.length - 1].data; L = L.slice(0, -1).map(l => ({ ...l, data: l.data.map((v, i) => v == null || !ref[i] ? null : v / ref[i] * 100) })); }
+    const lastOf = x => { for (let i = x.length - 1; i >= 0; i--) if (x[i] != null) return x[i]; return null; };
+    lg.innerHTML = L.map(l => { const v = lastOf(l.data); return `<span title="${esc(l.key)}"><i style="background:${l.color}"></i>${esc(l.name)} <b class="${F.cls(v - 100)}">${F.spct(v / 100 - 1)}</b></span>`; }).join('') + (d.missing.length ? `<span class="mute">not held: ${esc(d.missing.join(', '))}</span>` : '');
+    const W = cv.clientWidth || 300;
+    Charts.ts(cv, { x: d.dates, height: Math.round(Math.max(130, Math.min(330, W * 0.5))), fmtL: v => F.n(v, 0), hlines: [{ v: 100 }], series: L.map(l => ({ name: l.name, data: l.data, color: l.color, width: l.color === c.b ? 1.1 : 1.5, connect: true, fmt: v => F.n(v, 1) })) });
+  });
 }

@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 import charts
 import day
 import factors
+import baskets
 import market
 import screen
 import stock
@@ -109,6 +110,10 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(_db.submit(charts.bars, codes, int(q.get("days", ["250"])[0]), q.get("kind", ["stock"])[0]).result())
             if u.path == "/api/day":
                 return self._json(day.facts(q.get("date", [""])[0] or None, q.get("uni", ["t500"])[0]))
+            if u.path == "/api/baskets":
+                return self._json(_db.submit(baskets.listing).result())
+            if u.path == "/api/lines":
+                return self._json(_db.submit(baskets.lines, [t for t in q.get("items", [""])[0].split(",") if t.strip()], int(q.get("days", ["250"])[0])).result())
             if u.path == "/api/factors":
                 return self._json(factors.table(q.get("uni", ["t500"])[0]))
             if u.path == "/api/market":

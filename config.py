@@ -32,3 +32,6 @@ RAW = _p("RAW", os.path.join(DATA, "raw"))                           # every dow
 # collectors: one request at a time, this many seconds apart
 DELAY = float(_p("DELAY", "2.0"))
 UA = _p("UA", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36")
+
+# folders of basket files (code,shares,weight,name), the first wins a name: BasketLab's library, then BloombergDB's
+BASKETS = [x for x in (os.environ.get("STOCKLAB_BASKETS") or r"C:\BasketLab\baskets;C:\BloombergDB\baskets").split(";") if x]

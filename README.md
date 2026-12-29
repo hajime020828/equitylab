@@ -182,6 +182,10 @@ What differs from the archive:
   changes over 4 and 13 weekly rows; the surprise is the EPS announced against the consensus before it. The database
   holds no future announcement dates: the next one is estimated as the same announcement a year earlier, moved to a
   weekday, and is marked "≈" wherever it shows.
+- **Baskets and panels (Charts).** `baskets.py` reads the basket files BasketLab writes (`config.BASKETS`). "Basket
+  holdings" charts every holding; "Baskets" draws each basket as one line against TOPIX; "My panels" draws any mix of
+  listings, indices and baskets together, one panel a line of text (`Title: 7203, TOPIX, b:banks`). A basket's line
+  starts at 100 on the first day shown and holds the positions from there, on split-adjusted closes.
 - **Chart wall.** `/api/bars?codes=…&days=…` returns up to 60 listings on one calendar, split-adjusted as on the
   stock page. Past 520 days the bars are weekly (ISO weeks). The page also turns daily candles weekly when they
   would be thinner than 2.4 pixels; the averages are then 13 and 26 weeks. The change beside the price is over

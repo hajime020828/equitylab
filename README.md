@@ -1,7 +1,7 @@
 # EquityLab
 
 One app for Japanese equities on BloombergDB: the market, single stocks, a screener, factors, a chart wall, baskets, and a view of the database itself.
-`run.bat` or `python -m equitylab.server` → http://127.0.0.1:8791/ (baskets: `/basket/`, notes in `docs\BASKETS.md`).
+`python server.py` → http://127.0.0.1:8791/ (baskets: `/basket/`, notes in `docs\BASKETS.md`).
 
 
 Single-stock analysis and a market screener for Japanese equities: price and technical indicators, valuation against
@@ -10,10 +10,10 @@ exchange lists) and financials and disclosures (earnings summaries, company fore
 timely disclosures). Local only; standard-library server, plain JavaScript, no build step and no CDN.
 
 ```
-run.bat                      start the server and open http://127.0.0.1:8791/
-python -m equitylab.server --no-open   same, without opening the browser
-python -m equitylab.collect daily      collect today's public files (run once a day, see below)
-python -m equitylab.collect status     what has been collected
+python server.py             start the server and open http://127.0.0.1:8791/   (or a shortcut to server.py)
+python server.py --no-open   same, without opening the browser
+python collect.py daily      collect today's public files (run once a day, see below)
+python collect.py status     what has been collected
 python -m equitylab.screen           rebuild the screener table now (otherwise built when first needed)
 python tests\smoke.py        checks (needs the archive; no network)
 ```
@@ -74,8 +74,8 @@ Paths are in `equitylab\config.py`; each can be overridden with an environment v
 
 ### Collection
 
-`python -m equitylab.collect daily` fetches five public files, one request at a time with a two-second pause, and keeps the raw files
-under `data\raw`. Run it once a day after 18:00 JST; `collect.bat` does that and appends to `data\collect.log`.
+`python collect.py daily` fetches five public files, one request at a time with a two-second pause, and keeps the raw files
+under `data\raw`. Run it once a day after 18:00 JST.
 
 | Command | Source | Kept by the source |
 |---|---|---|
@@ -215,8 +215,8 @@ What differs from the archive:
 ## Files
 
 ```
-run.bat                  start the app (python -m equitylab.server)
-collect.bat              collect the public files once a day (python -m equitylab.collect daily)
+server.py                start the app: python server.py, or a shortcut to it (works from any folder)
+collect.py               collect the public files once a day: python collect.py daily
 equitylab/               the Python package
   server.py              the one HTTP server: pages from web\, JSON under /api/ and /basket/api/
   config.py              every path and setting, and the environment variables that override them

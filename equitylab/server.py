@@ -1,7 +1,7 @@
 """EquityLab server. Standard library HTTP; data access needs duckdb.
 
-    python -m equitylab.server                 # http://127.0.0.1:8791/
-    python -m equitylab.server --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
+    python server.py                 # http://127.0.0.1:8791/
+    python server.py --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
 """
 from __future__ import annotations
 

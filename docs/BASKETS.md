@@ -14,9 +14,9 @@ A tool for **analysing and building** Japanese equity baskets (for professionals
 
 ```powershell
 cd C:\EquityLab
-python -m equitylab.server            # → opens http://127.0.0.1:8791/basket/   (run.bat also works)
-python -m equitylab.server --reload   # right after updating BloombergDB: discard the cache and reload (normally detected automatically)
-python -m equitylab.server --host 0.0.0.0 --port 8791   # to view from another device, e.g. over Tailscale
+python server.py            # → opens http://127.0.0.1:8791/basket/
+python server.py --reload   # right after updating BloombergDB: discard the cache and reload (normally detected automatically)
+python server.py --host 0.0.0.0 --port 8791   # to view from another device, e.g. over Tailscale
 ```
 
 Prerequisite: `python -m bloombergdb setup` has been run (`import bloombergdb` must work).

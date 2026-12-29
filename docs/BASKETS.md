@@ -14,9 +14,9 @@ A tool for **analysing and building** Japanese equity baskets (for professionals
 
 ```powershell
 cd C:\EquityLab
-python server.py            # → opens http://127.0.0.1:8791/basket/   (run.bat also works)
-python server.py --reload   # right after updating BloombergDB: discard the cache and reload (normally detected automatically)
-python server.py --host 0.0.0.0 --port 8791   # to view from another device, e.g. over Tailscale
+python -m equitylab.server            # → opens http://127.0.0.1:8791/basket/   (run.bat also works)
+python -m equitylab.server --reload   # right after updating BloombergDB: discard the cache and reload (normally detected automatically)
+python -m equitylab.server --host 0.0.0.0 --port 8791   # to view from another device, e.g. over Tailscale
 ```
 
 Prerequisite: `python -m bloombergdb setup` has been run (`import bloombergdb` must work).
@@ -37,7 +37,7 @@ If the port is already taken (usually EquityLab is still running in another wind
 | **Ideas** | Candidate baskets by theme, factor, event and macro view, each with its reason and its record (see below) |
 
 Header: **Save** (`data\baskets\<name>.csv`) / **Open** (saved baskets + `C:\BloombergDB\baskets\`) / **Export CSV** (code,side,shares… for order entry) / **Copy** (tab-separated).
-A tab can be opened directly, e.g. `http://127.0.0.1:8791/basket/#risk` (ov / hold / exp / liq / risk / perf). The address follows the tab on screen, so the browser's Back / Forward step through the tabs, and each tab keeps its own scroll position. The `?open=…` part of a direct link is taken off the address once it has been applied: a reload then brings back the screen as it is, not the basket the link opened.
+A tab can be opened directly, e.g. `http://127.0.0.1:8791/basket/#risk` (ov / hold / risk / liq / perf / idea). The address follows the tab on screen, so the browser's Back / Forward step through the tabs, and each tab keeps its own scroll position. The `?open=…` part of a direct link is taken off the address once it has been applied: a reload then brings back the screen as it is, not the basket the link opened.
 Long lists (Holdings, Editor) draw the first screenful and add rows as they are scrolled; "Show all" in Holdings draws every row at once (for Ctrl+F).
 
 The saved CSV is `code,shares,weight,name`. Because it contains `code,weight,name`, it can be passed as-is to `python -m bloombergdb backtest`.
@@ -48,7 +48,7 @@ Below 760px of width the same page switches to a phone layout: one pane at a tim
 (**Baskets** · **Analysis** · **Editor** · **Builder**). Tapping a basket opens its analysis; the tab row stays at the top while the
 analysis scrolls; wide tables scroll sideways; the dialogs take the whole screen. On a chart, tap or drag
 sideways to read values. Start the server with `--host 0.0.0.0` and open `http://<this PC's address>:8791/basket/` on the phone
-(e.g. its Tailscale address). "Add to Home Screen" gives it an icon and, on iOS, a full-screen window (`manifest.json`, `icon-*.png`).
+(e.g. its Tailscale address). "Add to Home Screen" gives it an icon and, on iOS, a full-screen window (`web\manifest.json`, `web\icons\*.png`).
 There is no login: only expose it on a network you trust.
 
 ## Basket list and description

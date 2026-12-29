@@ -23,7 +23,7 @@ python tools\db_audit.py              # judge the current state → out\db_audit
 python tools\office_backfill.py       # show the gap-filling commands stage by stage (does not run them)
 python tools\office_backfill.py --run 1     # run the given stage (Bloomberg terminal ON; if it stops at LIMIT, re-run the same command)
 python tools\db_audit.py --fail-only  # confirm it is fixed. Exit code 0 if every P0 is PASS
-python server.py --reload             # reflect in EquityLab
+python -m equitylab.server --reload             # reflect in EquityLab
 ```
 
 Whatever can be filled with existing bloombergdb commands (extending coverage, backfilling) is called directly by `office_backfill.py`.

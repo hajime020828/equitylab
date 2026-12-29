@@ -1,13 +1,13 @@
 """Collect public supply-and-demand data into data\\collected.db. Personal, low-frequency use: one request at a time,
 config.DELAY seconds apart, and every downloaded file is kept unmodified under data\\raw\\.
 
-    python collect.py daily            # everything below, once a day after 17:30 JST
-    python collect.py jsf              # Japan Securities Finance: balances, lending fee, restrictions (3 CSV files)
-    python collect.py short            # JPX short positions (0.5%+): files newer than the last one held
-    python collect.py short --since 2026-01-01      # backfill (JPX keeps the current month and the 12 before it)
-    python collect.py margin           # JPX margin balances by issue (daily PDF; JPX keeps 5 business days)
-    python collect.py flags            # JPX daily-publication names and margin regulations (HTML)
-    python collect.py status           # what is held
+    python -m equitylab.collect daily            # everything below, once a day after 17:30 JST
+    python -m equitylab.collect jsf              # Japan Securities Finance: balances, lending fee, restrictions (3 CSV files)
+    python -m equitylab.collect short            # JPX short positions (0.5%+): files newer than the last one held
+    python -m equitylab.collect short --since 2026-01-01      # backfill (JPX keeps the current month and the 12 before it)
+    python -m equitylab.collect margin           # JPX margin balances by issue (daily PDF; JPX keeps 5 business days)
+    python -m equitylab.collect flags            # JPX daily-publication names and margin regulations (HTML)
+    python -m equitylab.collect status           # what is held
 
 Sources do not keep history (JSF: latest day only; margin PDF: 5 days; short positions: 13 months), so a day
 that is not collected is lost. Needs xlrd (short positions) and PyMuPDF or pdfplumber (margin PDF).

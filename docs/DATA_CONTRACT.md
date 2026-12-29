@@ -15,7 +15,7 @@ cd C:\EquityLab
 python tools\check_contract.py      # interface check → out\contract_check.md   (this document)
 python tools\db_audit.py            # coverage check  → out\db_audit.md         (DB_REQUIREMENTS.md)
 python tests\basket_smoke.py               # numerical self-checks, must end with OK
-python server.py                    # http://127.0.0.1:8791/basket/
+python -m equitylab.server                    # http://127.0.0.1:8791/basket/
 ```
 
 `check_contract.py` is read-only and needs no Bloomberg terminal. If it prints `READY`, EquityLab runs. Each `FAIL` names the function and the property that is wrong; fix it by the route in section 7. `WARN` lines are optional inputs: EquityLab runs without them, with the stated loss.
@@ -278,7 +278,7 @@ def status():                return _b.status()                    # daily_lates
 ```powershell
 $env:EQUITYLAB_DB_MODULE = "office_db"      # module name importable from C:\EquityLab
 python tools\check_contract.py
-python server.py
+python -m equitylab.server
 ```
 
 **Route B — edit `engine._build_raw()`.** It is about 60 lines and is the only function that reads the database (plus `status()` in `engine.load`). Its return value is a plain dict of arrays; keep the keys and shapes and EquityLab neither knows nor cares where the data came from. Bump `CACHE_VER` after changing it.
@@ -295,7 +295,7 @@ Environment variables:
 
 ## 8. Cache and refresh
 
-- The panel is pickled to `data\cache\panel.pkl`. It is rebuilt when `status()` changes (`daily_latest`, `daily_rows`, `point_rows`), when a reference CSV is added or modified, or when `CACHE_VER` in `equitylab\basket\engine.py` changes. `python server.py --reload` forces a rebuild.
+- The panel is pickled to `data\cache\panel.pkl`. It is rebuilt when `status()` changes (`daily_latest`, `daily_rows`, `point_rows`), when a reference CSV is added or modified, or when `CACHE_VER` in `equitylab\basket\engine.py` changes. `python -m equitylab.server --reload` forces a rebuild.
 - The running server does not notice a database update: restart it after the daily ingest.
 - The factor bundle is read at every start (about 1 s) and is not cached.
 

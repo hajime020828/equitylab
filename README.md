@@ -1,7 +1,7 @@
 # EquityLab
 
 One app for Japanese equities on BloombergDB: the market, single stocks, a screener, factors, a chart wall, baskets, and a view of the database itself.
-`python server.py` → http://127.0.0.1:8791/ (baskets: `/basket/`, notes in `docs\BASKETS.md`).
+`run.bat` or `python -m equitylab.server` → http://127.0.0.1:8791/ (baskets: `/basket/`, notes in `docs\BASKETS.md`).
 
 
 Single-stock analysis and a market screener for Japanese equities: price and technical indicators, valuation against
@@ -11,10 +11,10 @@ timely disclosures). Local only; standard-library server, plain JavaScript, no b
 
 ```
 run.bat                      start the server and open http://127.0.0.1:8791/
-python server.py --no-open   same, without opening the browser
-python collect.py daily      collect today's public files (run once a day, see below)
-python collect.py status     what has been collected
-python -m equitylab.screen          rebuild the screener table now (otherwise built when first needed)
+python -m equitylab.server --no-open   same, without opening the browser
+python -m equitylab.collect daily      collect today's public files (run once a day, see below)
+python -m equitylab.collect status     what has been collected
+python -m equitylab.screen           rebuild the screener table now (otherwise built when first needed)
 python tests\smoke.py        checks (needs the archive; no network)
 ```
 
@@ -74,7 +74,7 @@ Paths are in `equitylab\config.py`; each can be overridden with an environment v
 
 ### Collection
 
-`collect.py daily` fetches five public files, one request at a time with a two-second pause, and keeps the raw files
+`python -m equitylab.collect daily` fetches five public files, one request at a time with a two-second pause, and keeps the raw files
 under `data\raw`. Run it once a day after 18:00 JST; `collect.bat` does that and appends to `data\collect.log`.
 
 | Command | Source | Kept by the source |
@@ -215,7 +215,8 @@ What differs from the archive:
 ## Files
 
 ```
-server.py, run.bat       start the app            collect.py, collect.bat   collect the public files
+run.bat                  start the app (python -m equitylab.server)
+collect.bat              collect the public files once a day (python -m equitylab.collect daily)
 equitylab/               the Python package
   server.py              the one HTTP server: pages from web\, JSON under /api/ and /basket/api/
   config.py              every path and setting, and the environment variables that override them
@@ -229,9 +230,11 @@ equitylab/               the Python package
   collect.py, collected.py   public-file collection and its SQLite store
   basket/                engine.py (analysis), detail.py (description), extras.py (scenarios, trades, optimiser),
                          factor.py (risk model), ideas.py, store.py (the library), api.py (what /basket/api/ answers)
-web/                     theme.css and shell.js (colours, header and menu of every page), charts.js (every line, bar
-                         and candle chart), index.html + style.css + one script a page;  web/basket/ the basket page,
-                         its three own chart kinds (heat map, stacked bars, radar) and the PDF report
+web/                     index.html; shared by every page: theme.css and shell.js (colours, header, menu), charts.js
+  pages/                 the pages under /: app.js (routes, stock page, screener), home.js, day.js, summary.js,
+                         factors.js, grid.js (chart wall), db.js, style.css
+  basket/                the page under /basket/, its three own chart kinds (heat map, stacked bars, radar), the PDF report
+  icons/                 home-screen icons (manifest.json)
 ref/                     TSE-33 sector seed, themes for basket ideas
 bloomberg/               fields and series wanted from Bloomberg, and the probes to run at the terminal
 tools/                   database audit, contract check, backfill plan, report PDF, seed makers

@@ -1,7 +1,7 @@
 """EquityLab server. Standard library HTTP; data access needs duckdb.
 
-    python server.py                 # http://127.0.0.1:8791/
-    python server.py --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
+    python -m equitylab.server                 # http://127.0.0.1:8791/
+    python -m equitylab.server --host 0.0.0.0  # reach it from another device on a network you trust (there is no login)
 """
 from __future__ import annotations
 
@@ -196,9 +196,9 @@ def _warm_db():
 _basket_ready = threading.Event()
 
 
-def _start_basket():
+def _start_basket(reload: bool = False):
     try:
-        basket_api.start()
+        basket_api.start(reload=reload)
         _basket_ready.set()
     except Exception as e:  # noqa: BLE001  the other pages work without it
         print(f"  baskets not loaded: {type(e).__name__}: {e}", flush=True)
@@ -225,6 +225,7 @@ def main():
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=8791)
     ap.add_argument("--no-open", action="store_true", help="do not open the browser automatically")
+    ap.add_argument("--reload", action="store_true", help="discard the basket panel cache and read the database again")
     a = ap.parse_args()
     try:
         sys.stdout.reconfigure(encoding="utf-8")
@@ -236,7 +237,7 @@ def main():
     src = "J-Quants archive" if st["mode"] == "archive" else f"BloombergDB ({st['paths']['bbg']})"
     print(f"  {n:,} listings from the {src}; prices to {st['archive'].get('prices') or st['bbg']}; collected margin to {st['collected']['margin']['last']}", flush=True)
     threading.Thread(target=_warm, daemon=True).start()
-    threading.Thread(target=_start_basket, daemon=True).start()
+    threading.Thread(target=_start_basket, args=(a.reload,), daemon=True).start()
     srv = Server((a.host, a.port), Handler)
     url = f"http://{'127.0.0.1' if a.host in ('0.0.0.0', '') else a.host}:{a.port}/"
     print(f"  {url}   (Ctrl+C to stop)", flush=True)

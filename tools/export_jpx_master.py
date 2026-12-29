@@ -163,7 +163,7 @@ def main():
     os.makedirs(dst, exist_ok=True)
     path = os.path.join(dst, f"jpx_master_{asof}.csv")
     out.to_csv(path, index=False, encoding="utf-8-sig")
-    print(f"\n→ {path}\n  EquityLab reads it automatically at the next start (python server.py). Check: python tools\\db_audit.py")
+    print(f"\n→ {path}\n  EquityLab reads it automatically at the next start (python -m equitylab.server). Check: python tools\\db_audit.py")
 
 
 if __name__ == "__main__":

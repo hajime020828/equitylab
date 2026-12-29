@@ -298,7 +298,7 @@ def panel_key() -> str:
 
 def data_key() -> str:
     """panel_key plus the factor bundle's timestamp: everything the running server holds in memory.
-    The server polls this and reloads when it changes (see server.py --watch)."""
+    The server polls this and reloads when it changes (api._watch)."""
     meta = os.path.join(factor.bundle_dir(), "meta.json")
     seeds = sorted(glob.glob(os.path.join(config.REF, "sector33_seed_*.csv")))
     return (panel_key() + "#" + (str(int(os.path.getmtime(meta))) if os.path.isfile(meta) else "nobundle")

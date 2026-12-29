@@ -52,6 +52,7 @@ also require ¥300mn traded a day. The size groups come from the JPX weight file
 | Screener | Every listing with price and momentum, valuation, fundamental and supply-and-demand measures. Filter by market, sector, size and a minimum / maximum per measure; eight presets; sort by any column; CSV. A row opens the stock |
 | Day | One market day as facts: the day in brief (sentences built from the figures), indices with the rank of the move among the last 250 sessions, the streak and the distance from the averages and the high, overseas closes before the session, rates and currencies, sectors best to worst, size and market segments, what moved TOPIX (approximate contributions by stock and sector), the largest rises and falls and the most traded within the chosen universe, unusual turnover, new highs and lows. Any of the last sixty-odd days. **Copy for AI** copies an instruction (Japanese or English) and the same facts as text, to paste into an AI that then writes the market wrap. Prices hold no reasons: the text says so and tells the AI not to invent them |
 | Factors | What seven factors earned in the chosen universe over 1D / 1W / 1M / 3M (best fifth less worst fifth, and each fifth), the three-month path, two factors crossed in thirds with the mean return and count of each cell, a combined score from any of the factors with the return of its fifths, and the companies ranked by it with every factor score |
+| Data | What the database holds: every dataset with rows, securities, first and last date, how full each column is, rows per date and the latest rows (of one code or series if typed); the series, reference fields, facts, estimates and events by kind; ingest runs; the factor definitions with the column each part comes from; EquityLab's own files |
 | Charts | A wall of small price charts for a list: gainers, losers, most traded, near the 52-week high, a sector, a size group, a screener preset, the screener's current filter (its Charts button), codes typed in, the TSE indices and the 33 sector indices. Period 3M to 5Y, candles or line, 25- and 75-day averages, volume, three tile sizes. Twenty-four charts at a time, more as the page is scrolled. A chart opens the stock |
 | Technical | Candles with 25 / 75 / 200-day averages and a Bollinger band, RSI, MACD, relative strength against TOPIX, drawdown, realized volatility, rolling beta, and returns ranked within the TSE-33 sector |
 | Valuation | P/E on the forecast and on actual earnings, P/B and dividend yield through time with mean, ±1σ and percentile over the window shown; forecast and actual EPS against price; the 15 sector peers nearest in market cap |
@@ -194,6 +195,12 @@ What differs from the archive:
   holdings" charts every holding; "Baskets" draws each basket as one line against TOPIX; "My panels" draws any mix of
   listings, indices and baskets together, one panel a line of text (`Title: 7203, TOPIX, b:banks`). A basket's line
   starts at 100 on the first day shown and holds the positions from there, on split-adjusted closes.
+- **Market segments.** No index of Prime, Standard or Growth is held, so the three lines are built from constituents:
+  each day's return weighted by the capitalisation of the day before, chained from 100 (codes `MKT Prime`, `MKT Stand`,
+  `MKT Growth`; in a panel: `Prime, Standard, Growth`). Standard and Growth are also universes for movers, charts and factors.
+- **Factor scores by day.** Each build of the Factors page writes the day's scores to `data\factors.db`
+  (asof, universe, code, one column a factor). Definitions are in `factors.FACTORS` and `factors.SOURCE` and shown on the
+  Factors and Data pages.
 - **Chart wall.** `/api/bars?codes=…&days=…` returns up to 60 listings on one calendar, split-adjusted as on the
   stock page. Past 520 days the bars are weekly (ISO weeks). The page also turns daily candles weekly when they
   would be thinner than 2.4 pixels; the averages are then 13 and 26 weeks. The change beside the price is over

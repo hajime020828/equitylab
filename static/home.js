@@ -3,10 +3,10 @@
 let MK = null, HS = null;
 const mkOpt = { secSel: null, secRange: 6, secRel: false, sel: ['0000', 'NKY Index'], idx: '0000', range: 6, mv: 'chg', act: 'va', sec: 'r1d', secDir: -1 };
 /* the universe the movers and the chart wall rank within: without one, the largest moves are all small caps */
-const UNIS = [['t100', 'TOPIX 100'], ['t500', 'TOPIX 500'], ['topix', 'TOPIX'], ['prime', 'Prime'], ['all', 'All listings']];
+const UNIS = [['t100', 'TOPIX 100'], ['t500', 'TOPIX 500'], ['topix', 'TOPIX'], ['prime', 'Prime'], ['standard', 'Standard'], ['growth', 'Growth'], ['all', 'All listings']];
 let UNI = localStorage.getItem('stocklab-universe') || 't500'; if (!UNIS.some(u => u[0] === UNI)) UNI = 't500';
-const inUni = r => UNI === 'all' ? true : UNI === 'prime' ? r.market === 'Prime' : UNI === 'topix' ? /^TOPIX/.test(r.size || '') : UNI === 't500' ? /Core30|Large70|Mid400/.test(r.size || '') : /Core30|Large70/.test(r.size || '');
-const uniBroad = () => UNI === 'all' || UNI === 'prime' || UNI === 'topix';       // these also need the liquidity floor
+const inUni = r => UNI === 'all' ? true : UNI === 'prime' ? r.market === 'Prime' : UNI === 'standard' ? r.market === 'Standard' : UNI === 'growth' ? r.market === 'Growth' : UNI === 'topix' ? /^TOPIX/.test(r.size || '') : UNI === 't500' ? /Core30|Large70|Mid400/.test(r.size || '') : /Core30|Large70/.test(r.size || '');
+const uniBroad = () => UNI !== 't100' && UNI !== 't500';       // these also need the liquidity floor
 const uniName = () => UNIS.find(u => u[0] === UNI)[1];
 const uniChips = id => `<div class="chips" id="${id}">${UNIS.map(([k, n]) => `<button data-u="${k}" class="${k === UNI ? 'on' : ''}">${n}</button>`).join('')}</div>`;
 const uniPick = (e, then) => { const b = e.target.closest('button[data-u]'); if (!b) return; UNI = b.dataset.u; localStorage.setItem('stocklab-universe', UNI); b.parentElement.querySelectorAll('button').forEach(u => u.classList.toggle('on', u === b)); then(); };

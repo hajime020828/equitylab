@@ -81,7 +81,10 @@ def _bbg(codes: list[str], n: int) -> tuple[list[str], dict]:
 def _bbg_index(codes: list[str], n: int) -> tuple[list[str], dict]:
     """BloombergDB series hold one value a day: the close only."""
     import market
-    by = market.bbg_series(["TPX Index" if c == "0000" else c for c in codes])
+    by = market.bbg_series(["TPX Index" if c == "0000" else c for c in codes if not c.startswith("MKT ")])
+    if any(c.startswith("MKT ") for c in codes):                # the market segments are built from constituents, not held as series
+        made = market.overview()["series"]
+        by.update({c: (made[c]["d"], made[c]["c"]) for c in codes if c in made})
     days = sorted({d for x in by.values() for d in x[0]})[-n:]
     out = {}
     for c in codes:

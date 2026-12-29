@@ -23,7 +23,7 @@ import sources as S
 import stock
 
 LIQ = 3e8                              # traded value a day, for the broad universes
-UNIS = {"t100": "TOPIX 100", "t500": "TOPIX 500", "topix": "TOPIX", "prime": "Prime", "all": "All listings"}
+UNIS = {"t100": "TOPIX 100", "t500": "TOPIX 500", "topix": "TOPIX", "prime": "Prime", "standard": "Standard", "growth": "Growth", "all": "All listings"}
 _state: dict = dict(key=None, panel=None, facts={})
 _lock = threading.Lock()
 
@@ -36,8 +36,8 @@ def in_uni(u: dict, uni: str) -> bool:
     size = u.get("size") or ""
     if uni == "all":
         return True
-    if uni == "prime":
-        return u.get("market") == "Prime"
+    if uni in ("prime", "standard", "growth"):
+        return u.get("market") == uni.capitalize()
     if uni == "topix":
         return size.startswith("TOPIX")
     if uni == "t500":
@@ -218,7 +218,7 @@ def _build(day: str, i: int, p: dict, uni_key: str) -> dict:
     contrib["sectors"] = [dict(name=k, contrib=_r(v, 6)) for k, v in sorted(sec_c.items(), key=lambda kv: kv[1])]
 
     # ── movers within the universe ──
-    broad = uni_key in ("all", "prime", "topix")
+    broad = uni_key not in ("t100", "t500")
     sel = [x for x in rows if x["u"] and (not broad or (x["adv"] or 0) >= LIQ)]
     by_r = sorted(sel, key=lambda x: x["r"])
     movers = dict(universe=UNIS[uni_key], floor=LIQ if broad else None, n=len(sel),

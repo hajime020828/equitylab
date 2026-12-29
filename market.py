@@ -168,6 +168,37 @@ def bbg_series(tickers: list[str]) -> dict[str, tuple[list, list]]:
     return out
 
 
+SEGMENTS = (("Prime", "MKT Prime"), ("Standard", "MKT Stand"), ("Growth", "MKT Growth"))
+
+
+def _segments() -> list[tuple]:
+    """(code, name, dates, levels) of the three market segments, built from their constituents: no index of them is held.
+    Each day's return is the constituents' weighted by their capitalisation the day before (today's capitalisation carried
+    back with the price), chained from 100 at the start of the price panel."""
+    try:
+        import day
+        p = day._panel()
+    except Exception:  # noqa: BLE001  the page stands without them
+        return []
+    dates, last, out = p["dates"], len(p["dates"]) - 1, []
+    for seg, code in SEGMENTS:
+        rows = [(p["c"][c], p["mcap"][c] / p["c"][c][last]) for c, u in p["uni"].items()
+                if u.get("market") == seg and u.get("sector") not in ("Not in TSE-33", "", None) and p["mcap"].get(c) and p["c"].get(c) and p["c"][c][last]]
+        if len(rows) < 20:
+            continue
+        lv = [100.0]
+        for i in range(1, last + 1):
+            num = den = 0.0
+            for c, sh in rows:
+                a, b = c[i - 1], c[i]
+                if a and b:
+                    num += sh * (b - a)
+                    den += sh * a
+            lv.append(lv[-1] * (1 + num / den) if den else lv[-1])
+        out.append((code, f"TSE {seg} (constituents)", dates, [round(v, 4) for v in lv]))
+    return out
+
+
 def _bbg() -> dict:
     by = bbg_series([t for t, _, _ in BBG_INDICES] + [t + " Index" for t, _ in BBG_SECTORS] + [t for t, _, _ in BBG_WORLD])
     tpx = stock._tpx()
@@ -184,6 +215,9 @@ def _bbg() -> dict:
     if "0000" not in series and len(c) > 1:
         indices.insert(0, dict(code="0000", name="TOPIX", group="broad", last=c[-1], date=d[-1], **returns(d, c)))
         series["0000"] = dict(d=d[-SERIES_DAYS:], c=c[-SERIES_DAYS:])
+    for code, name, dd, cc in _segments():
+        indices.append(dict(code=code, name=name, group="market", last=cc[-1], date=dd[-1], **returns(dd, cc)))
+        series[code] = dict(d=dd, c=cc)
     world = []
     for tk, label, kind in BBG_WORLD:
         if tk in by and len(by[tk][0]) > 1:

@@ -25,7 +25,8 @@ import config
 import sources as S
 
 MAX_TOKENS = 24
-ALIAS = {"TOPIX": "0000", "TPX": "0000", "TPX INDEX": "0000", "NKY": "NKY Index", "N225": "NKY Index", "NIKKEI": "NKY Index", "SPX": "SPX Index", "NDX": "NDX Index"}
+ALIAS = {"TOPIX": "0000", "TPX": "0000", "TPX INDEX": "0000", "NKY": "NKY Index", "N225": "NKY Index", "NIKKEI": "NKY Index", "SPX": "SPX Index", "NDX": "NDX Index",
+         "PRIME": "MKT Prime", "STANDARD": "MKT Stand", "GROWTH": "MKT Growth"}
 _STOCK = re.compile(r"^[0-9][0-9A-Z]{3}$")
 
 
@@ -172,6 +173,7 @@ def lines(tokens: list[str], days: int = 250) -> dict:
     if indices:
         import market
         index_names = {("0000" if t == "TPX Index" else t): n for t, n, _ in market.BBG_INDICES}
+        index_names.update({code: f"TSE {seg}" for seg, code in market.SEGMENTS})
         index_names.update({t + " Index": n for t, n in market.BBG_SECTORS})
     out, missing = [], []
     for key, kind, ref in plan:

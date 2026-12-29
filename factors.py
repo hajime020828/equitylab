@@ -18,6 +18,7 @@ equal-weighted. `path` follows the fifths formed 63 sessions ago, day by day.
 from __future__ import annotations
 
 import math
+import os
 import threading
 
 import day as D
@@ -32,6 +33,17 @@ FACTORS = [
     ("lowrisk", "Low risk", [("vol60", -1, "60-day volatility"), ("beta", -1, "beta")]),
     ("size", "Small size", [("mcap", -1, "market capitalisation")]),
 ]
+# where each part comes from: dataset.column of BloombergDB, and how it is turned into the figure ranked
+SOURCE = {
+    "ey": "estimates.best_eps (1BF) ÷ prices_daily.close; trailing EPS (fundamentals.ttm_eps) where there is no consensus",
+    "by": "fundamentals.bvps ÷ prices_daily.close", "dy": "ref_facts.EQY_DVD_YLD_IND (indicated annual dividend ÷ price)",
+    "sales_yoy": "fundamentals.sales, the last four quarters against the four before", "eps_fg": "estimates.best_eps (1BF) against fundamentals.ttm_eps, symmetric change",
+    "mom": "prices_daily.close (adjusted): the close 21 sessions ago ÷ the close 252 sessions ago − 1", "roe": "fundamentals.roe, latest quarter",
+    "opm": "fundamentals.oper_margin and sales: operating profit ÷ sales, last fiscal year",
+    "rev1m": "estimates.best_eps (1BF): now against 4 weekly rows ago, symmetric change", "rev3m": "estimates.best_eps (1BF): now against 13 weekly rows ago, symmetric change",
+    "vol60": "prices_daily.close: standard deviation of 60 daily returns × √252", "beta": "prices_daily.close against TPX Index (series_daily), 250 sessions",
+    "mcap": "ref_facts.CUR_MKT_CAP",
+}
 LAGS = (("d1", 1), ("w1", 5), ("m1", 21), ("m3", 63))
 _state: dict = dict(key=None, out={})
 _lock = threading.Lock()
@@ -127,7 +139,7 @@ def _build(uni: str) -> dict:
              and (uni in ("t100", "t500") or (rows[c].get("adv") or 0) >= D.LIQ)]
     dates, last, est = p["dates"], len(p["dates"]) - 1, t.get("est") or {}
     now = _scores(_inputs(codes, rows, p, est, last))
-    fac = {key: dict(key=key, name=name, parts=[d for _, _, d in parts], n=len(now[key]), ls={}, q={}) for key, name, parts in FACTORS}
+    fac = {key: dict(key=key, name=name, parts=[d for _, _, d in parts], defs=[dict(text=d, sign=sg, source=SOURCE.get(p, "")) for p, sg, d in parts], n=len(now[key]), ls={}, q={}) for key, name, parts in FACTORS}
     path, hist = None, {}
     for lab, lag in LAGS:
         i = last - lag
@@ -156,7 +168,37 @@ def _build(uni: str) -> dict:
     for c in codes:
         r = rows[c]
         out_rows.append([c, u[c]["name"], u[c].get("name_jp") or "", u[c]["sector"]] + [r.get(x) for x in keys[4:16]] + [_r(now[f[0]].get(c), 3) for f in FACTORS])
-    return dict(asof=t["asof"], source=t["source"], universe=D.UNIS[uni], n=len(codes), factors=list(fac.values()), path=path, keys=keys, rows=out_rows, hist=hist)
+    out = dict(asof=t["asof"], source=t["source"], universe=D.UNIS[uni], n=len(codes), factors=list(fac.values()), path=path, keys=keys, rows=out_rows, hist=hist)
+    _snapshot(uni, out)
+    return out
+
+
+def _snapshot(uni: str, out: dict) -> None:
+    """Keep the day's scores (data\\factors.db): the scores of a past day cannot be rebuilt exactly later, because results and
+    estimates are held as they stand now. One row a company, a universe and a day; a day already kept is replaced."""
+    import sqlite3
+    import config
+    try:
+        k = out["keys"].index(FACTORS[0][0])
+        with sqlite3.connect(os.path.join(config.DATA, "factors.db")) as c:
+            cols = ", ".join(f[0] for f in FACTORS)
+            c.execute(f"create table if not exists scores (asof text, uni text, code text, {', '.join(f[0] + ' real' for f in FACTORS)}, primary key (asof, uni, code))")
+            c.execute("delete from scores where asof = ? and uni = ?", (out["asof"], uni))
+            c.executemany(f"insert into scores (asof, uni, code, {cols}) values ({', '.join('?' * (3 + len(FACTORS)))})",
+                          [[out["asof"], uni, r[0]] + r[k:k + len(FACTORS)] for r in out["rows"]])
+    except Exception as e:  # noqa: BLE001  the page does not depend on the copy
+        print(f"  factor scores not kept: {type(e).__name__}: {e}", flush=True)
+
+
+def kept() -> list[dict]:
+    """Days of scores kept, by universe."""
+    import sqlite3
+    import config
+    p = os.path.join(config.DATA, "factors.db")
+    if not os.path.isfile(p):
+        return []
+    with sqlite3.connect(p) as c:
+        return [dict(uni=r[0], days=r[1], first=r[2], last=r[3], rows=r[4]) for r in c.execute("select uni, count(distinct asof), min(asof), max(asof), count(*) from scores group by 1 order by 1")]
 
 
 def table(uni: str = "t500") -> dict:

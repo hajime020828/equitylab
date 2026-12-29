@@ -24,6 +24,7 @@ import charts
 import day
 import factors
 import baskets
+import dbview
 from basket import server as basket_server
 import market
 import screen
@@ -138,6 +139,14 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(_db.submit(baskets.listing).result())
             if u.path == "/api/lines":
                 return self._json(_db.submit(baskets.lines, [t for t in q.get("items", [""])[0].split(",") if t.strip()], int(q.get("days", ["250"])[0])).result())
+            if u.path == "/api/db":
+                o = dict(_db.submit(dbview.overview).result())
+                o["factor_days"] = factors.kept()
+                return self._json(o)
+            if u.path == "/api/db/sample":
+                return self._json(_db.submit(dbview.sample, q.get("dataset", [""])[0], q.get("key", [""])[0], int(q.get("n", ["60"])[0])).result())
+            if u.path == "/api/db/dates":
+                return self._json(_db.submit(dbview.by_date, q.get("dataset", [""])[0], int(q.get("n", ["120"])[0])).result())
             if u.path == "/api/factors":
                 return self._json(factors.table(q.get("uni", ["t500"])[0]))
             if u.path == "/api/market":

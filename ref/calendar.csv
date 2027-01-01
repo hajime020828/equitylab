@@ -1,7 +1,7 @@
-# Dates institutions publish ahead, each entered from the page in the url column (read 2027-01-01). One row an event.
+# Dates institutions publish ahead. update.py in the market-calendar repository re-reads each url weekly; this file is the English copy EquityLab reads.
+# Rows that still match are left as they are, so notes can be edited by hand. MSCI and Tankan are entered by hand (PDF and Excel sources).
 # time is local in tz: JST, ET (New York), CET (Frankfurt), UK (London). imp: 3 key, 2 watched, 1 minor. series: what the page warns about when its dates run out.
-# Not yet published when read: Japan CPI after the 2027-03-19 release, Japan GDP first preliminary for Jan-Mar 2027 and everything later.
-# FTSE has not published its 2027 review schedule and Nikkei announces no date ahead: those rows are computed from the rule (events.py), not entered here.
+# FTSE and Nikkei publish no schedule ahead: those rows are computed from the rule.
 date,time,tz,region,cat,imp,series,title,note,url
 2027-01-08,08:30,ET,US,econ,3,US jobs,US jobs report,"Employment Situation for Dec 2026: payrolls, unemployment rate, earnings.",https://www.bls.gov/schedule/news_release/empsit.htm
 2027-01-11,,,JP,deriv,1,OSE holiday trading,OSE holiday trading,"Coming of Age Day: the cash market is closed; index futures and options and commodity derivatives trade at the Osaka Exchange. No holiday trading on 2027-09-20, 2027-10-11 and 2027-12-31.",https://www.jpx.co.jp/derivatives/rules/holidaytrading/index.html
@@ -114,3 +114,19 @@ date,time,tz,region,cat,imp,series,title,note,url
 2027-12-16,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
 2027-12-17,,JST,JP,policy,3,BOJ,BOJ policy decision,"Monetary Policy Meeting, second day (from 12-16). The statement has no fixed time, usually around midday; the Governor's press conference is at 15:30.",https://www.boj.or.jp/en/mopo/mpmsche_minu/index.htm
 2027-12-22,08:30,ET,US,econ,2,US GDP and PCE,US GDP (third) and PCE,GDP third estimate for Q3 2027; Personal Income and Outlays (PCE price index) for Nov 2027.,https://www.bea.gov/news/schedule
+2028-02-03,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-02-03,12:00,UK,EU,policy,1,BoE,Bank of England decision and Monetary Policy Report,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-03-09,12:00,UK,EU,policy,1,BoE,Bank of England decision,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-03-23,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-04-27,12:00,UK,EU,policy,1,BoE,Bank of England decision and Monetary Policy Report,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-05-04,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-06-08,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-06-15,12:00,UK,EU,policy,1,BoE,Bank of England decision,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-07-20,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-08-03,12:00,UK,EU,policy,1,BoE,Bank of England decision and Monetary Policy Report,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-09-07,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-09-21,12:00,UK,EU,policy,1,BoE,Bank of England decision,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-10-12,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-11-02,12:00,UK,EU,policy,1,BoE,Bank of England decision and Monetary Policy Report,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates
+2028-12-07,14:15,CET,EU,policy,2,ECB,ECB policy decision,"Governing Council monetary policy meeting, second day. Decision 14:15, press conference 14:45 Frankfurt time.",https://www.ecb.europa.eu/press/calendars/mgcgc/html/index.en.html
+2028-12-14,12:00,UK,EU,policy,1,BoE,Bank of England decision,"Monetary Policy Committee announcement, 12:00 London time. Provisional date.",https://www.bankofengland.co.uk/monetary-policy/upcoming-mpc-dates

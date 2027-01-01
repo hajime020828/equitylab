@@ -5,9 +5,10 @@
 Every event says where its date comes from (`src`):
   rule   computed here from a standing rule: TSE holidays, SQ, the last day with rights, index changes that take effect
          on a fixed day (TOPIX month-end, Nikkei 225 April / October, FTSE third Friday), US option expiry
-  file   ref\\calendar.csv: dates an institution publishes ahead (central banks, statistics, index reviews), each row
-         entered from the institution's own page, whose address is in the row. data\\calendar.csv, when there is one,
-         holds the desk's own rows in the same columns
+  file   dates an institution publishes ahead (central banks, statistics, index reviews), each row with the address of
+         the institution's own page. They are kept in the market-calendar repository (C:\\MarketCalendar), whose weekly
+         job re-reads those pages; refresh() pulls it when the server starts. ref\\calendar.csv is the copy used where
+         that repository is not on the machine. data\\calendar.csv, when there is one, holds the desk's own rows
   data   BloombergDB (earnings announcements) and the holiday watch (closures of overseas exchanges)
 
 A rule can be overtaken by an announcement (an emergency closure, a moved review): the rule rows are a schedule, not a
@@ -20,6 +21,7 @@ import datetime as dt
 import functools
 import os
 import sqlite3
+import subprocess
 import threading
 
 from . import config
@@ -205,11 +207,30 @@ def _rules(y: int, us_shut: frozenset = frozenset()) -> list[dict]:
 # ── dates entered from the institutions' pages ──
 COLS = ("date", "time", "tz", "region", "cat", "imp", "series", "title", "note", "url")
 USER_FILE = os.path.join(config.DATA, "calendar.csv")
+LIVE_FILE = os.path.join(config.CALENDAR_REPO, "ref", "calendar.en.csv")
+
+
+def _published() -> tuple[str, str]:
+    """The file of published dates and what to call it on the page."""
+    if os.path.isfile(LIVE_FILE):
+        return LIVE_FILE, f"{LIVE_FILE}, re-read from the institutions' pages every week"
+    return os.path.join(config.REF, "calendar.csv"), "ref\\calendar.csv, the copy shipped with the app (the market-calendar repository is not on this machine)"
+
+
+def refresh() -> None:
+    """Pull the market-calendar repository so the published dates are this week's. Quiet when it cannot."""
+    if not os.path.isdir(os.path.join(config.CALENDAR_REPO, ".git")):
+        return
+    try:
+        subprocess.run(["git", "-C", config.CALENDAR_REPO, "pull", "--ff-only", "-q"], capture_output=True, timeout=60,
+                       creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0))
+    except (OSError, subprocess.SubprocessError):
+        pass
 
 
 def _file_rows() -> list[dict]:
     out = []
-    for path, src in ((os.path.join(config.REF, "calendar.csv"), "file"), (USER_FILE, "own")):
+    for path, src in ((_published()[0], "file"), (USER_FILE, "own")):
         if not os.path.isfile(path):
             continue
         with open(path, encoding="utf-8-sig", newline="") as f:
@@ -349,4 +370,4 @@ def calendar(start: str | None = None, end: str | None = None, uni: str = "t500"
         earn, earn_basis = None, f"Earnings not read: {type(ex).__name__}: {ex}"
     return dict(today=today.isoformat(), start=si, end=ei, cats=CATS, events=events, earnings=earn, closed=shut,
                 coverage=[dict(series=k, last=v) for k, v in sorted(cover.items())],
-                basis=dict(earnings=earn_basis, holidays=hol_basis, own=os.path.isfile(USER_FILE)))
+                basis=dict(earnings=earn_basis, holidays=hol_basis, published=_published()[1], own=os.path.isfile(USER_FILE)))

@@ -182,9 +182,10 @@ What differs from the archive:
   (TSE holidays from the holiday law, SQ = second Friday or the session before, last day with rights = two sessions
   before the month's last session, TOPIX changes effective on the last business day and traded at the close before,
   Nikkei 225 effective the first business day of April and October, FTSE after the third Friday of the quarter month,
-  US expiry on the third Friday or the session before when New York is shut). *Published*: `ref\calendar.csv`, entered
-  from the institution's own page (the address is in the row); the page warns when a series' dates run out, and the
-  file has to be extended each year. *Data*: earnings from BloombergDB (announced, then the date Bloomberg expects,
+  US expiry on the third Friday or the session before when New York is shut). *Published*: dates from each
+  institution's own page (the address is in the row), kept in the market-calendar repository (`C:\MarketCalendar`,
+  `ref\calendar.en.csv`), whose weekly GitHub job re-reads those pages; the server pulls that repository when it
+  starts. `ref\calendar.csv` is the copy used on a machine without it. The page warns when a series' dates run out. *Data*: earnings from BloombergDB (announced, then the date Bloomberg expects,
   otherwise "≈" last year's date moved to a weekday) and closures abroad from the holiday watch, or from
   `ref\holidays.csv` where there is none (`python tools\export_holidays.py` refreshes it). Your own dates go in
   `data\calendar.csv`, same columns. The calendar starts in 2022.
@@ -233,7 +234,7 @@ equitylab/               the Python package
   config.py              every path and setting, and the environment variables that override them
   bbg.py, sources.py     read-only access to BloombergDB / to the archive, EDINET and TDnet
   market.py, day.py      the market page / one market day as facts and as text for an AI
-  events.py              the market calendar: rules, ref\calendar.csv, earnings dates, closures abroad
+  events.py              the market calendar: rules, published dates (C:\MarketCalendar), earnings dates, closures abroad
   stock.py               one stock; with tech.py (indicators), valuation.py (multiples), fundamentals.py (statements)
   screen.py              the screener table for every listing, and its cache
   factors.py             factor scores within a universe, what their fifths earned; keeps each day's scores
@@ -247,7 +248,7 @@ web/                     index.html; shared by every page: theme.css and shell.j
                          factors.js, grid.js (chart wall), db.js, style.css
   basket/                the page under /basket/, its three own chart kinds (heat map, stacked bars, radar), the PDF report
   icons/                 home-screen icons (manifest.json)
-ref/                     TSE-33 sector seed, themes for basket ideas, calendar.csv (published dates), holidays.csv (closures abroad)
+ref/                     TSE-33 sector seed, themes for basket ideas, calendar.csv and holidays.csv (copies of the market calendar's published dates and closures abroad, for a machine without them)
 bloomberg/               fields and series wanted from Bloomberg, and the probes to run at the terminal
 tools/                   database audit, contract check, backfill plan, report PDF, seed makers
 tests/                   smoke.py, basket_smoke.py, basket_store_test.py, basket_ref_master.py, basket_bench.py, shots

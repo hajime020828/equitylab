@@ -240,6 +240,7 @@ def main():
     src = "J-Quants archive" if st["mode"] == "archive" else f"BloombergDB ({st['paths']['bbg']})"
     print(f"  {n:,} listings from the {src}; prices to {st['archive'].get('prices') or st['bbg']}; collected margin to {st['collected']['margin']['last']}", flush=True)
     threading.Thread(target=_warm, daemon=True).start()
+    threading.Thread(target=events.refresh, daemon=True).start()      # this week's published dates for the Calendar page
     threading.Thread(target=_start_basket, args=(a.reload,), daemon=True).start()
     srv = Server((a.host, a.port), Handler)
     url = f"http://{'127.0.0.1' if a.host in ('0.0.0.0', '') else a.host}:{a.port}/"

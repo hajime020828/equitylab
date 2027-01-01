@@ -84,10 +84,10 @@ function drawCal() {
       <div class="card" id="cday"></div>
       <div class="card"><h3>Coming up <small>key dates, with the filters above</small></h3><table>${soon.map(e => `<tr class="rowlink" data-cd="${e.date}"><td class="l mono">${cShort(e.date)}</td><td class="l mute">${cIn(e.date)}</td><td class="l el"><i class="dot cv-${e.cat}"></i>${esc(e.title)}</td></tr>`).join('') || '<tr><td class="l mute">None</td></tr>'}</table></div>
       <div class="card"><h3>Where the dates come from</h3>
-        <p class="sub"><b>Rule</b>: computed from a standing rule (SQ, rights, TOPIX, Nikkei 225 and FTSE effective days, TSE holidays); an announcement can override it. <b>Published</b>: entered in ref\\calendar.csv from the institution's own page. <b>Data</b>: BloombergDB and the holiday watch.${o.basis.own ? ' <b>Own</b>: data\\calendar.csv.' : ' Your own dates go in data\\calendar.csv, in the same columns.'}</p>
+        <p class="sub"><b>Rule</b>: computed from a standing rule (SQ, rights, TOPIX, Nikkei 225 and FTSE effective days, TSE holidays); an announcement can override it. <b>Published</b>: each institution's own page, re-read every week (MSCI and Tankan are entered by hand). <b>Data</b>: BloombergDB and the holiday watch.${o.basis.own ? ' <b>Own</b>: data\\calendar.csv.' : ' Your own dates go in data\\calendar.csv, in the same columns.'}</p>
         ${thin.length ? `<p class="sub warnc">Entered dates end soon: ${thin.map(c => `${esc(c.series)} to ${c.last}`).join(', ')}. Later dates were not published when the file was written.</p>` : ''}
         <table><tr><th class="l">Published series</th><th class="l">Entered to</th></tr>${o.coverage.map(c => `<tr><td class="l">${esc(c.series)}</td><td class="l ${c.last < lim ? 'warnc' : ''}">${c.last}</td></tr>`).join('')}</table>
-        <p class="sub" style="margin-top:6px">Earnings: ${esc(o.basis.earnings || '')}<br>Closures abroad: ${esc(o.basis.holidays || 'not held')}</p></div>
+        <p class="sub" style="margin-top:6px">Published: ${esc(o.basis.published || '')}<br>Earnings: ${esc(o.basis.earnings || '')}<br>Closures abroad: ${esc(o.basis.holidays || 'not held')}</p></div>
     </div>
   </div></div>`;
   drawCalDay();

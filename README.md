@@ -47,6 +47,7 @@ also require ¥300mn traded a day. The size groups come from the JPX weight file
 | Overview | The stock on one page. Snapshot of growth, profitability, balance sheet, cash flow and returns, valuation and momentum with the position in the sector, and plain statements of what the figures say; price against TOPIX; earnings by year and by quarter; guidance (progress against the usual, first forecast / last forecast / result by year, number of changes); price moves after earnings; ROE and its parts; margins; balance sheet; cash flow and shareholder returns; segments by year; short positions and margin balances; latest disclosures |
 | Screener | Every listing with price and momentum, valuation, fundamental and supply-and-demand measures. Filter by market, sector, size and a minimum / maximum per measure; eight presets; sort by any column; CSV. A row opens the stock |
 | Day | One market day as facts: the day in brief (sentences built from the figures), indices with the rank of the move among the last 250 sessions, the streak and the distance from the averages and the high, overseas closes before the session, rates and currencies, sectors best to worst, size and market segments, what moved TOPIX (approximate contributions by stock and sector), the largest rises and falls and the most traded within the chosen universe, unusual turnover, new highs and lows. Any of the last sixty-odd days. **Copy for AI** copies an instruction (Japanese or English) and the same facts as text, to paste into an AI that then writes the market wrap. Prices hold no reasons: the text says so and tells the AI not to invent them |
+| Calendar | The dates a desk watches, a month at a time: central-bank decisions, economic releases, SQ and US option expiry, index changes (TOPIX, Nikkei 225, MSCI, FTSE) on the day index funds trade, the last day with rights, earnings announcements of the chosen universe, and closures in Tokyo and abroad. Times in Tokyo time, sessions to go, filters by kind, region and weight, the day's detail with its source, and the month as text to paste |
 | Factors | What seven factors earned in the chosen universe over 1D / 1W / 1M / 3M (best fifth less worst fifth, and each fifth), the three-month path, two factors crossed in thirds with the mean return and count of each cell, a combined score from any of the factors with the return of its fifths, and the companies ranked by it with every factor score |
 | Data | What the database holds: every dataset with rows, securities, first and last date, how full each column is, rows per date and the latest rows (of one code or series if typed); the series, reference fields, facts, estimates and events by kind; ingest runs; the factor definitions with the column each part comes from; EquityLab's own files |
 | Charts | A wall of small price charts for a list: gainers, losers, most traded, near the 52-week high, a sector, a size group, a screener preset, the screener's current filter (its Charts button), codes typed in, the TSE indices and the 33 sector indices. Period 3M to 5Y, candles or line, 25- and 75-day averages, volume, three tile sizes. Twenty-four charts at a time, more as the page is scrolled. A chart opens the stock |
@@ -177,6 +178,16 @@ What differs from the archive:
   TOPIX is available; sector returns are then the constituents weighted by capitalisation at the start of each
   period, and flows, short selling and global figures are absent.
 
+- **Calendar.** `/api/calendar?uni=…` (`equitylab\events.py`). Each row says where its date comes from. *Rule*: computed
+  (TSE holidays from the holiday law, SQ = second Friday or the session before, last day with rights = two sessions
+  before the month's last session, TOPIX changes effective on the last business day and traded at the close before,
+  Nikkei 225 effective the first business day of April and October, FTSE after the third Friday of the quarter month,
+  US expiry on the third Friday or the session before when New York is shut). *Published*: `ref\calendar.csv`, entered
+  from the institution's own page (the address is in the row); the page warns when a series' dates run out, and the
+  file has to be extended each year. *Data*: earnings from BloombergDB (announced, then the date Bloomberg expects,
+  otherwise "≈" last year's date moved to a weekday) and closures abroad from the holiday watch, or from
+  `ref\holidays.csv` where there is none (`python tools\export_holidays.py` refreshes it). Your own dates go in
+  `data\calendar.csv`, same columns. The calendar starts in 2022.
 - **Factors.** `/api/factors?uni=…` ranks the universe (TOPIX 500 unless changed) on seven factors: value, growth,
   momentum, quality, revisions, low risk, small size. A score is the percentile rank of the mean rank of the factor's
   parts. Returns are those of equal-weighted fifths formed at the start of the period from the scores of that day
@@ -222,6 +233,7 @@ equitylab/               the Python package
   config.py              every path and setting, and the environment variables that override them
   bbg.py, sources.py     read-only access to BloombergDB / to the archive, EDINET and TDnet
   market.py, day.py      the market page / one market day as facts and as text for an AI
+  events.py              the market calendar: rules, ref\calendar.csv, earnings dates, closures abroad
   stock.py               one stock; with tech.py (indicators), valuation.py (multiples), fundamentals.py (statements)
   screen.py              the screener table for every listing, and its cache
   factors.py             factor scores within a universe, what their fifths earned; keeps each day's scores
@@ -231,11 +243,11 @@ equitylab/               the Python package
   basket/                engine.py (analysis), detail.py (description), extras.py (scenarios, trades, optimiser),
                          factor.py (risk model), ideas.py, store.py (the library), api.py (what /basket/api/ answers)
 web/                     index.html; shared by every page: theme.css and shell.js (colours, header, menu), charts.js
-  pages/                 the pages under /: app.js (routes, stock page, screener), home.js, day.js, summary.js,
+  pages/                 the pages under /: app.js (routes, stock page, screener), home.js, day.js, cal.js, summary.js,
                          factors.js, grid.js (chart wall), db.js, style.css
   basket/                the page under /basket/, its three own chart kinds (heat map, stacked bars, radar), the PDF report
   icons/                 home-screen icons (manifest.json)
-ref/                     TSE-33 sector seed, themes for basket ideas
+ref/                     TSE-33 sector seed, themes for basket ideas, calendar.csv (published dates), holidays.csv (closures abroad)
 bloomberg/               fields and series wanted from Bloomberg, and the probes to run at the terminal
 tools/                   database audit, contract check, backfill plan, report PDF, seed makers
 tests/                   smoke.py, basket_smoke.py, basket_store_test.py, basket_ref_master.py, basket_bench.py, shots

@@ -23,6 +23,7 @@ from urllib.parse import parse_qs, urlparse
 from . import config
 from . import charts
 from . import day
+from . import events
 from . import factors
 from . import lines as baskets
 from . import dbview
@@ -143,6 +144,8 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(_db.submit(charts.bars, codes, int(q.get("days", ["250"])[0]), q.get("kind", ["stock"])[0]).result())
             if u.path == "/api/day":
                 return self._json(day.facts(q.get("date", [""])[0] or None, q.get("uni", ["t500"])[0]))
+            if u.path == "/api/calendar":
+                return self._json(events.calendar(q.get("from", [""])[0] or None, q.get("to", [""])[0] or None, q.get("uni", ["t500"])[0]))
             if u.path == "/api/baskets":
                 return self._json(_db.submit(baskets.listing).result())
             if u.path == "/api/lines":

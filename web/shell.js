@@ -9,7 +9,7 @@
   }
   const root = document.documentElement;
   root.dataset.theme = localStorage.getItem('equitylab-theme') === 'light' ? 'light' : 'dark';
-  const PAGES = [['home', '/', 'Market'], ['day', '/?view=day', 'Day'], ['screen', '/?view=screen', 'Screener'], ['factors', '/?view=factors', 'Factors'],
+  const PAGES = [['home', '/', 'Market'], ['day', '/?view=day', 'Day'], ['cal', '/?view=cal', 'Calendar'], ['screen', '/?view=screen', 'Screener'], ['factors', '/?view=factors', 'Factors'],
     ['charts', '/?view=charts', 'Charts'], ['data', '/?view=data', 'Data'], ['basket', '/basket/', 'Baskets']];
   const h = document.querySelector('header'), own = [...h.children], search = own.find(e => e.classList.contains('search'));
   h.innerHTML = '<a class="logo" href="/"><i></i>EquityLab</a>';

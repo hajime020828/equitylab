@@ -27,6 +27,7 @@ REF = _p("REF", os.path.join(ROOT, "ref"))                           # files shi
 JQ_DB = _p("JQ_DB", r"C:\JQuantsAPI\data\jquants.duckdb")            # J-Quants archive (frozen 2026-11-24)
 EDINET_DB = _p("EDINET_DB", r"C:\Users\hajim\EDINET\edinet_full_data.db")
 TDNET_DB = _p("TDNET_DB", r"C:\JQuantsAPI\TDnet\tdnet_store.db")
+HOLIDAYS_DB = _p("HOLIDAYS_DB", r"C:\Calendar\holidays.db")          # the holiday watch (overseas exchange closures); without it, ref\holidays.csv
 
 # written by EquityLab
 DATA = _p("DATA", os.path.join(ROOT, "data"))

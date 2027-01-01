@@ -1,0 +1,486 @@
+exchange,date,kind,name
+LSE,2022-01-03,full,New Year’s Day
+SGX,2022-02-01,full,Chinese New Year
+SGX,2022-02-02,full,Chinese New Year
+EURONEXT,2022-04-15,full,Good Friday
+LSE,2022-04-15,full,Good Friday
+SGX,2022-04-15,full,Good Friday
+EURONEXT,2022-04-18,full,Easter Monday
+LSE,2022-04-18,full,Easter Monday
+LSE,2022-05-02,full,Early May bank holiday
+SGX,2022-05-02,full,Hari Raya Puasa
+SGX,2022-05-03,full,Labour Day (Observed)
+LSE,2022-06-02,full,Spring bank holiday
+LSE,2022-06-03,full,Platinum Jubilee bank holiday
+SGX,2022-08-09,full,National Day
+LSE,2022-08-29,full,Summer bank holiday
+LSE,2022-09-19,full,Bank Holiday for the State Funeral of Queen Elizabeth II
+SGX,2022-10-24,full,Deepavali
+EURONEXT,2022-12-26,full,Stephen’s Day/Boxing Day
+LSE,2022-12-26,full,Boxing Day
+SGX,2022-12-26,full,Christmas Day (Observed)
+LSE,2022-12-27,full,Christmas Day
+LSE,2023-01-02,full,New Year’s Day
+SGX,2023-01-02,full,New Year's Day (Observed)
+SGX,2023-01-23,full,Chinese New Year
+SGX,2023-01-24,full,Chinese New Year (Observed)
+LSE,2023-04-07,full,Good Friday
+SGX,2023-04-07,full,Good Friday
+LSE,2023-04-10,full,Easter Monday
+LSE,2023-05-01,full,Early May bank holiday
+SGX,2023-05-01,full,Labour Day
+LSE,2023-05-08,full,Bank holiday for the coronation of King Charles III
+LSE,2023-05-29,full,Spring bank holiday
+SGX,2023-06-02,full,Vesak Day
+SGX,2023-06-29,full,Hari Raya Haji
+SGX,2023-08-09,full,National Day
+LSE,2023-08-28,full,Summer bank holiday
+SGX,2023-09-01,full,Polling Day
+SGX,2023-11-13,full,Deepavali (Observed)
+LSE,2023-12-25,full,Christmas Day
+SGX,2023-12-25,full,Christmas Day
+LSE,2023-12-26,full,Boxing Day
+EURONEXT,2024-01-01,full,New Year’s Day
+LSE,2024-01-01,full,New Year’s Day
+SGX,2024-01-01,full,New Year's Day
+SGX,2024-02-12,full,Chinese New Year (Observed)
+EURONEXT,2024-03-29,full,Good Friday
+LSE,2024-03-29,full,Good Friday
+SGX,2024-03-29,full,Good Friday
+EURONEXT,2024-04-01,full,Easter Monday
+LSE,2024-04-01,full,Easter Monday
+SGX,2024-04-10,full,Hari Raya Puasa
+EURONEXT,2024-05-01,full,Labour Day
+SGX,2024-05-01,full,Labour Day
+LSE,2024-05-06,full,Early May bank holiday
+SGX,2024-05-22,full,Vesak Day
+LSE,2024-05-27,full,Spring bank holiday
+SGX,2024-06-17,full,Hari Raya Haji
+SGX,2024-08-09,full,National Day
+LSE,2024-08-26,full,Summer bank holiday
+SGX,2024-10-31,full,Deepavali
+EURONEXT,2024-12-24,half,Half trading day
+EURONEXT,2024-12-25,full,Christmas
+LSE,2024-12-25,full,Christmas Day
+SGX,2024-12-25,full,Christmas Day
+EURONEXT,2024-12-26,full,St Stephens Day / Boxing Day
+LSE,2024-12-26,full,Boxing Day
+EURONEXT,2024-12-31,half,Half trading day
+LSE,2025-01-01,full,New Year’s Day
+NYSE,2025-01-01,full,New Year’s Day
+SGX,2025-01-01,full,New Year's Day
+NYSE,2025-01-20,full,"Martin Luther King, Jr. Day"
+SGX,2025-01-29,full,Chinese New Year
+SGX,2025-01-30,full,Chinese New Year
+NYSE,2025-02-17,full,Washington's Birthday
+SGX,2025-03-31,full,Hari Raya Puasa
+LSE,2025-04-18,full,Good Friday
+NYSE,2025-04-18,full,Good Friday
+SGX,2025-04-18,full,Good Friday
+LSE,2025-04-21,full,Easter Monday
+SGX,2025-05-01,full,Labour Day
+LSE,2025-05-05,full,Early May bank holiday
+SGX,2025-05-12,full,Vesak Day
+LSE,2025-05-26,full,Spring bank holiday
+NYSE,2025-05-26,full,Memorial Day
+NYSE,2025-06-19,full,Juneteenth National Independence Day
+NYSE,2025-07-03,half,Early close 13:00 ET
+NYSE,2025-07-04,full,Independence Day
+LSE,2025-08-25,full,Summer bank holiday
+NYSE,2025-09-01,full,Labor Day
+HKEX,2025-10-01,full,National Day
+HKEX,2025-10-07,full,The day following the Chinese Mid-Autumn Festival
+SGX,2025-10-20,full,Deepavali
+HKEX,2025-10-29,full,Chung Yeung Festival
+NYSE,2025-11-27,full,Thanksgiving Day
+NYSE,2025-11-28,half,Early close 13:00 ET
+HKEX,2025-12-24,half,PM休 on Christmas's Eve
+NYSE,2025-12-24,half,Early close 13:00 ET
+HKEX,2025-12-25,full,Christmas Day
+LSE,2025-12-25,full,Christmas Day
+NYSE,2025-12-25,full,Christmas Day
+SGX,2025-12-25,full,Christmas Day
+HKEX,2025-12-26,full,The first weekday after Christmas Day
+LSE,2025-12-26,full,Boxing Day
+HKEX,2025-12-31,half,PM休 on New Year's Eve
+ASX,2026-01-01,full,New Year’s Day
+CHINA,2026-01-01,full,元旦
+CONNECT,2026-01-01,full,北向:Closed / 南向:Closed
+EURONEXT,2026-01-01,full,New Year’s Day
+HKEX,2026-01-01,full,The first day of January
+KRX,2026-01-01,full,New Year's Day
+LSE,2026-01-01,full,New Year’s Day
+NYSE,2026-01-01,full,New Year’s Day
+SGX,2026-01-01,full,New Year’s Day
+TWSE,2026-01-01,full,New Year
+XETRA,2026-01-01,full,New Year's Day
+CHINA,2026-01-02,full,元旦
+CONNECT,2026-01-02,full,北向:Closed / 南向:Closed
+NYSE,2026-01-19,full,"Martin Luther King, Jr. Day"
+ASX,2026-01-26,full,Australia Day
+TWSE,2026-02-12,full,No Trading. Market opens only for Clearing & Settlement
+TWSE,2026-02-13,full,No Trading. Market opens only for Clearing & Settlement
+CHINA,2026-02-16,full,春节
+CONNECT,2026-02-16,full,北向:Closed / 南向:Closed
+HKEX,2026-02-16,half,PM休 on Lunar New Year's Eve
+KRX,2026-02-16,full,Seollal (New Year's Day by the lunar)
+NYSE,2026-02-16,full,Washington's Birthday
+TWSE,2026-02-16,full,Chinese New Year
+CHINA,2026-02-17,full,春节
+CONNECT,2026-02-17,full,北向:Closed / 南向:Closed
+HKEX,2026-02-17,full,Lunar New Year’s Day
+KRX,2026-02-17,full,Seollal (New Year's Day by the lunar)
+SGX,2026-02-17,full,Chinese New Year
+TWSE,2026-02-17,full,Chinese New Year
+CHINA,2026-02-18,full,春节
+CONNECT,2026-02-18,full,北向:Closed / 南向:Closed
+HKEX,2026-02-18,full,The second day of Lunar New Year
+KRX,2026-02-18,full,Seollal (New Year's Day by the lunar)
+SGX,2026-02-18,full,Chinese New Year
+TWSE,2026-02-18,full,Chinese New Year
+CHINA,2026-02-19,full,春节
+CONNECT,2026-02-19,full,北向:Closed / 南向:Closed
+HKEX,2026-02-19,full,The third day of Lunar New Year
+TWSE,2026-02-19,full,Chinese New Year
+CHINA,2026-02-20,full,春节
+CONNECT,2026-02-20,full,北向:Closed / 南向:Closed
+TWSE,2026-02-20,full,Adjusted Holiday
+CHINA,2026-02-23,full,春节
+CONNECT,2026-02-23,full,北向:Closed / 南向:Closed
+TWSE,2026-02-27,full,Adjusted Holiday
+KRX,2026-03-02,full,Substitution Holiday
+ASX,2026-04-03,full,Good Friday
+CONNECT,2026-04-03,full,北向:Closed / 南向:Closed
+EURONEXT,2026-04-03,full,Good Friday
+HKEX,2026-04-03,full,Good Friday
+LSE,2026-04-03,full,Good Friday
+NYSE,2026-04-03,full,Good Friday
+SGX,2026-04-03,full,Good Friday
+TWSE,2026-04-03,full,Adjusted Holiday
+XETRA,2026-04-03,full,Good Friday
+ASX,2026-04-06,full,Easter Monday
+CHINA,2026-04-06,full,清明节
+CONNECT,2026-04-06,full,北向:Closed / 南向:Closed
+EURONEXT,2026-04-06,full,Easter Monday
+HKEX,2026-04-06,full,The day following Ching Ming Festival
+LSE,2026-04-06,full,Easter Monday
+TWSE,2026-04-06,full,Adjusted Holiday
+XETRA,2026-04-06,full,Easter Monday
+CONNECT,2026-04-07,full,北向:Closed / 南向:Closed
+HKEX,2026-04-07,full,The day following Easter Monday
+CHINA,2026-05-01,full,劳动节
+CONNECT,2026-05-01,full,北向:Closed / 南向:Closed
+EURONEXT,2026-05-01,full,Labour Day
+HKEX,2026-05-01,full,Labour Day
+KRX,2026-05-01,full,Labor Day
+SGX,2026-05-01,full,Labour Day
+TWSE,2026-05-01,full,Labor Day
+XETRA,2026-05-01,full,Labor Day
+CHINA,2026-05-04,full,劳动节
+CONNECT,2026-05-04,full,北向:Closed / 南向:Closed
+LSE,2026-05-04,full,Early May bank holiday
+CHINA,2026-05-05,full,劳动节
+CONNECT,2026-05-05,full,北向:Closed / 南向:Closed
+KRX,2026-05-05,full,Children's Day
+HKEX,2026-05-13,full,The Birthday of the Buddha
+CONNECT,2026-05-25,full,北向:Closed / 南向:Closed
+HKEX,2026-05-25,full,The day following the  Birthday of the Buddha
+KRX,2026-05-25,full,Substitution Holiday
+LSE,2026-05-25,full,Spring bank holiday
+NYSE,2026-05-25,full,Memorial Day
+SGX,2026-05-27,full,Hari Raya Haji
+SGX,2026-06-01,full,Vesak Day (Observed)
+KRX,2026-06-03,full,Temporary Holiday
+ASX,2026-06-08,full,King’s Birthday
+CHINA,2026-06-19,full,端午节
+CONNECT,2026-06-19,full,北向:Closed / 南向:Closed
+HKEX,2026-06-19,full,Tuen Ng Festival
+NYSE,2026-06-19,full,Juneteenth National Independence Day
+TWSE,2026-06-19,full,Dragon Boat Festival
+CONNECT,2026-07-01,full,北向:Closed / 南向:Closed
+HKEX,2026-07-01,full,Hong Kong Special Administrative Region Establishment Day
+NYSE,2026-07-03,full,Independence Day
+KRX,2026-07-17,full,
+SGX,2026-08-10,full,National Day (Observed)
+KRX,2026-08-17,full,Substitution Holiday
+LSE,2026-08-31,full,Summer Bank Holiday
+NYSE,2026-09-07,full,Labor Day
+KRX,2026-09-24,full,Chuseok (Korean Thanksgiving)
+CHINA,2026-09-25,full,中秋节
+CONNECT,2026-09-25,full,北向:Closed / 南向:Closed
+KRX,2026-09-25,full,Chuseok (Korean Thanksgiving)
+TWSE,2026-09-25,full,Mid-autumn / Moon Festival
+TWSE,2026-09-28,full,Teacher’s Day
+CHINA,2026-10-01,full,国庆节
+CONNECT,2026-10-01,full,北向:Closed / 南向:Closed
+HKEX,2026-10-01,full,National Day
+CHINA,2026-10-02,full,国庆节
+CONNECT,2026-10-02,full,北向:Closed / 南向:Closed
+CHINA,2026-10-05,full,国庆节
+CONNECT,2026-10-05,full,北向:Closed / 南向:Closed
+KRX,2026-10-05,full,Substitution Holiday
+CHINA,2026-10-06,full,国庆节
+CONNECT,2026-10-06,full,北向:Closed / 南向:Closed
+CHINA,2026-10-07,full,国庆节
+CONNECT,2026-10-07,full,北向:Closed / 南向:Closed
+KRX,2026-10-09,full,Hangeul Proclamation Day
+TWSE,2026-10-09,full,Adjusted Holiday
+CONNECT,2026-10-19,full,北向:Closed / 南向:Closed
+HKEX,2026-10-19,full,The day following Chung Yeung Festival
+TWSE,2026-10-26,full,Adjusted Holiday
+SGX,2026-11-09,full,Deepavali (Observed)
+NYSE,2026-11-26,full,Thanksgiving Day
+NYSE,2026-11-27,half,Early close 13:00 ET
+ASX,2026-12-24,half,Last Business day before Christmas Day（14:10 早引け）
+CONNECT,2026-12-24,half,北向:通常 / 南向:Half Day
+HKEX,2026-12-24,half,PM休 on Christmas's Eve
+LSE,2026-12-24,half,Christmas Holiday half day
+NYSE,2026-12-24,half,Early close 13:00 ET
+ASX,2026-12-25,full,Christmas Day
+CONNECT,2026-12-25,full,北向:Closed / 南向:Closed
+HKEX,2026-12-25,full,Christmas Day
+KRX,2026-12-25,full,Christmas Day
+LSE,2026-12-25,full,Christmas Day
+NYSE,2026-12-25,full,Christmas Day
+SGX,2026-12-25,full,Christmas Day
+TWSE,2026-12-25,full,Constitution Day
+ASX,2026-12-28,full,Boxing Day
+LSE,2026-12-28,full,Boxing Day (substitute)
+ASX,2026-12-31,half,Last Business day of the Year（14:10 早引け）
+CONNECT,2026-12-31,half,北向:通常 / 南向:Half Day
+HKEX,2026-12-31,half,PM休 on New Year's Eve
+KRX,2026-12-31,full,End of Year Holiday
+LSE,2026-12-31,half,New Year's Holiday half day
+ASX,2027-01-01,full,New Year’s Day
+CHINA,2027-01-01,full,元旦
+CONNECT,2027-01-01,full,北向:Closed / 南向:Closed
+EURONEXT,2027-01-01,full,New Year's Day
+HKEX,2027-01-01,full,The first day of January
+KRX,2027-01-01,full,New Year's Day
+LSE,2027-01-01,full,New Year's Day
+NYSE,2027-01-01,full,New Year's Day
+SGX,2027-01-01,full,New Year’s Day
+TWSE,2027-01-01,full,New Year
+XETRA,2027-01-01,full,New Year's Day
+NYSE,2027-01-18,full,"Martin Luther King, Jr. Day"
+ASX,2027-01-26,full,Australia Day
+TWSE,2027-02-02,full,No Trading. Market opens only for Clearing & Settlement
+TWSE,2027-02-03,full,No Trading. Market opens only for Clearing & Settlement
+TWSE,2027-02-04,full,Chinese New Year
+CHINA,2027-02-05,full,春节
+CONNECT,2027-02-05,full,北向:Closed / 南向:Closed
+HKEX,2027-02-05,half,PM休 on Lunar New Year's Eve
+TWSE,2027-02-05,full,Chinese New Year
+CHINA,2027-02-08,full,春节
+CONNECT,2027-02-08,full,北向:Closed / 南向:Closed
+HKEX,2027-02-08,full,The third day of Lunar New Year
+KRX,2027-02-08,full,Seollal (New Year's Day by the lunar)
+SGX,2027-02-08,full,Chinese New Year (Observed)
+TWSE,2027-02-08,full,Chinese New Year
+CHINA,2027-02-09,full,春节
+CONNECT,2027-02-09,full,北向:Closed / 南向:Closed
+HKEX,2027-02-09,full,The fourth day of Lunar New Year
+KRX,2027-02-09,full,Substitution Holiday
+TWSE,2027-02-09,full,Adjusted Holiday
+CHINA,2027-02-10,full,春节
+CONNECT,2027-02-10,full,北向:Closed / 南向:Closed
+TWSE,2027-02-10,full,Adjusted Holiday
+CHINA,2027-02-11,full,春节
+CONNECT,2027-02-11,full,北向:Closed / 南向:Closed
+CHINA,2027-02-12,full,春节
+CONNECT,2027-02-12,full,北向:Closed / 南向:Closed
+NYSE,2027-02-15,full,Washington's Birthday
+KRX,2027-03-01,full,Independence Movement Day
+TWSE,2027-03-01,full,Adjusted Holiday
+SGX,2027-03-10,full,Hari Raya Puasa
+ASX,2027-03-26,full,Good Friday
+CONNECT,2027-03-26,full,北向:Closed / 南向:Closed
+EURONEXT,2027-03-26,full,Good Friday
+HKEX,2027-03-26,full,Good Friday
+LSE,2027-03-26,full,Good Friday
+NYSE,2027-03-26,full,Good Friday
+SGX,2027-03-26,full,Good Friday
+XETRA,2027-03-26,full,Good Friday
+ASX,2027-03-29,full,Easter Monday
+CONNECT,2027-03-29,full,北向:Closed / 南向:Closed
+EURONEXT,2027-03-29,full,Easter Monday
+HKEX,2027-03-29,full,Easter Monday
+LSE,2027-03-29,full,Easter Monday
+XETRA,2027-03-29,full,Easter Monday
+CHINA,2027-04-05,full,清明节
+CONNECT,2027-04-05,full,北向:Closed / 南向:Closed
+HKEX,2027-04-05,full,Ching Ming Festival
+TWSE,2027-04-05,full,Tomb Sweeping Day
+TWSE,2027-04-06,full,Adjusted Holiday
+TWSE,2027-04-30,full,Adjusted Holiday
+CHINA,2027-05-03,full,劳动节
+CONNECT,2027-05-03,full,北向:Closed / 南向:Closed
+KRX,2027-05-03,full,Substitution Holiday
+LSE,2027-05-03,full,Early May Bank Holiday
+CHINA,2027-05-04,full,劳动节
+CONNECT,2027-05-04,full,北向:Closed / 南向:Closed
+CHINA,2027-05-05,full,劳动节
+CONNECT,2027-05-05,full,北向:Closed / 南向:Closed
+KRX,2027-05-05,full,Children's Day
+CONNECT,2027-05-13,full,北向:Closed / 南向:Closed
+HKEX,2027-05-13,full,The Birthday of the Buddha
+KRX,2027-05-13,full,Buddha's Birthday
+SGX,2027-05-17,full,Hari Raya Haji
+SGX,2027-05-20,full,Vesak Day
+LSE,2027-05-31,full,Spring Bank Holiday
+NYSE,2027-05-31,full,Memorial Day
+CHINA,2027-06-09,full,端午节
+CONNECT,2027-06-09,full,北向:Closed / 南向:Closed
+HKEX,2027-06-09,full,Tuen Ng Festival
+TWSE,2027-06-09,full,Dragon Boat Festival
+ASX,2027-06-14,full,King’s Birthday
+NYSE,2027-06-18,full,Juneteenth National Independence Day
+CONNECT,2027-07-01,full,北向:Closed / 南向:Closed
+HKEX,2027-07-01,full,Hong Kong Special Administrative Region Establishment Day
+NYSE,2027-07-05,full,Independence Day
+KRX,2027-07-19,full,Substitution Holiday
+SGX,2027-08-09,full,National Day
+KRX,2027-08-16,full,Substitution Holiday
+LSE,2027-08-30,full,Summer Bank Holiday
+NYSE,2027-09-06,full,Labor Day
+KRX,2027-09-14,full,Chuseok (Korean Thanksgiving)
+CHINA,2027-09-15,full,中秋节
+CONNECT,2027-09-15,full,北向:Closed / 南向:Closed
+KRX,2027-09-15,full,Chuseok (Korean Thanksgiving)
+TWSE,2027-09-15,full,Mid-Autumn Festival
+CONNECT,2027-09-16,full,北向:Closed / 南向:Closed
+HKEX,2027-09-16,full,The day following the Chinese Mid-Autumn Festival
+KRX,2027-09-16,full,Chuseok (Korean Thanksgiving)
+TWSE,2027-09-28,full,Confucius' Birthday / Teachers’ Day
+CHINA,2027-10-01,full,国庆节
+CONNECT,2027-10-01,full,北向:Closed / 南向:Closed
+HKEX,2027-10-01,full,National Day
+CHINA,2027-10-04,full,国庆节
+CONNECT,2027-10-04,full,北向:Closed / 南向:Closed
+KRX,2027-10-04,full,Substitution Holiday
+CHINA,2027-10-05,full,国庆节
+CONNECT,2027-10-05,full,北向:Closed / 南向:Closed
+CHINA,2027-10-06,full,国庆节
+CONNECT,2027-10-06,full,北向:Closed / 南向:Closed
+CHINA,2027-10-07,full,国庆节
+CONNECT,2027-10-07,full,北向:Closed / 南向:Closed
+CONNECT,2027-10-08,full,北向:Closed / 南向:Closed
+HKEX,2027-10-08,full,Chung Yeung Festival
+KRX,2027-10-11,full,Substitution Holiday
+TWSE,2027-10-11,full,Adjusted Holiday
+TWSE,2027-10-25,full,Taiwan Restoration Day
+SGX,2027-10-28,full,Deepavali
+NYSE,2027-11-25,full,Thanksgiving Day
+NYSE,2027-11-26,half,Early close 13:00 ET
+ASX,2027-12-24,half,Last Business day before Christmas Day（14:10 早引け）
+CONNECT,2027-12-24,half,北向:通常 / 南向:Half Day
+EURONEXT,2027-12-24,half,Christmas Eve
+HKEX,2027-12-24,half,PM休 on Christmas's Eve
+LSE,2027-12-24,half,Christmas Holiday half day
+NYSE,2027-12-24,full,Christmas Day
+TWSE,2027-12-24,full,Adjusted Holiday
+XETRA,2027-12-24,full,Christmas Eve
+ASX,2027-12-27,full,Christmas Day
+CONNECT,2027-12-27,full,北向:Closed / 南向:Closed
+HKEX,2027-12-27,full,The first weekday after Christmas Day
+KRX,2027-12-27,full,Substitution Holiday
+LSE,2027-12-27,full,Christmas Day (substitute)
+ASX,2027-12-28,full,Boxing Day
+LSE,2027-12-28,full,Boxing Day (substitute)
+ASX,2027-12-31,half,Last Business day of the Year（14:10 早引け）
+CONNECT,2027-12-31,half,北向:通常 / 南向:Half Day
+EURONEXT,2027-12-31,half,Half trading day
+HKEX,2027-12-31,half,PM休 on New Year's Eve
+KRX,2027-12-31,full,End of Year Holiday
+LSE,2027-12-31,half,New Year's Holiday half day
+TWSE,2027-12-31,full,Adjusted Holiday
+XETRA,2027-12-31,full,New Year's Eve
+LSE,2028-01-03,full,New Year's Day (substitute)
+NYSE,2028-01-17,full,"Martin Luther King, Jr. Day"
+KRX,2028-01-26,full,Seollal (New Year's Day by the lunar)
+KRX,2028-01-27,full,Seollal (New Year's Day by the lunar)
+KRX,2028-01-28,full,Seollal (New Year's Day by the lunar)
+NYSE,2028-02-21,full,Washington's Birthday
+KRX,2028-03-01,full,Independence Movement Day
+LSE,2028-04-14,full,Good Friday
+NYSE,2028-04-14,full,Good Friday
+XETRA,2028-04-14,full,Good Friday
+LSE,2028-04-17,full,Easter Monday
+XETRA,2028-04-17,full,Easter Monday
+KRX,2028-05-01,full,
+LSE,2028-05-01,full,Early May Bank Holiday
+XETRA,2028-05-01,full,Labor Day
+KRX,2028-05-02,full,Buddha's Birthday
+KRX,2028-05-05,full,Children's Day
+LSE,2028-05-29,full,Spring Bank Holiday
+NYSE,2028-05-29,full,Memorial Day
+KRX,2028-06-06,full,Memorial Day
+NYSE,2028-06-19,full,Juneteenth National Independence Day
+NYSE,2028-07-03,half,Early close 13:00 ET
+NYSE,2028-07-04,full,Independence Day
+KRX,2028-07-17,full,
+KRX,2028-08-15,full,Liberation Day
+LSE,2028-08-28,full,Summer Bank Holiday
+NYSE,2028-09-04,full,Labor Day
+KRX,2028-10-02,full,Chuseok (Korean Thanksgiving)
+KRX,2028-10-03,full,Chuseok (Korean Thanksgiving)
+KRX,2028-10-04,full,Chuseok (Korean Thanksgiving)
+KRX,2028-10-05,full,Substitution Holiday
+KRX,2028-10-09,full,Hangeul Proclamation Day
+NYSE,2028-11-23,full,Thanksgiving Day
+NYSE,2028-11-24,half,Early close 13:00 ET
+LSE,2028-12-22,half,Christmas Holiday half day
+KRX,2028-12-25,full,Christmas Day
+LSE,2028-12-25,full,Christmas Day
+NYSE,2028-12-25,full,Christmas Day
+XETRA,2028-12-25,full,Christmas Day
+LSE,2028-12-26,full,Boxing Day
+XETRA,2028-12-26,full,Boxing Day
+KRX,2028-12-29,full,End of Year Holiday
+LSE,2028-12-29,half,New Year's Holiday half day
+LSE,2029-01-01,full,New Year's Day
+NYSE,2029-01-01,full,New Year's Day
+XETRA,2029-01-01,full,New Year's Day
+NYSE,2029-01-15,full,"Martin Luther King, Jr. Day"
+NYSE,2029-02-19,full,Washington's Birthday
+NYSE,2029-03-30,full,Good Friday
+XETRA,2029-03-30,full,Good Friday
+XETRA,2029-04-02,full,Easter Monday
+XETRA,2029-05-01,full,Labor Day
+NYSE,2029-05-28,full,Memorial Day
+NYSE,2029-06-19,full,Juneteenth National Independence Day
+NYSE,2029-07-03,half,Early close 13:00 ET
+NYSE,2029-07-04,full,Independence Day
+NYSE,2029-09-03,full,Labor Day
+NYSE,2029-11-22,full,Thanksgiving Day
+NYSE,2029-11-23,half,Early close 13:00 ET
+NYSE,2029-12-24,half,Early close 13:00 ET
+XETRA,2029-12-24,full,Christmas Eve
+NYSE,2029-12-25,full,Christmas Day
+XETRA,2029-12-25,full,Christmas Day
+XETRA,2029-12-26,full,Boxing Day
+XETRA,2029-12-31,full,New Year's Eve
+XETRA,2030-01-01,full,New Year's Day
+XETRA,2030-04-19,full,Good Friday
+XETRA,2030-04-22,full,Easter Monday
+XETRA,2030-05-01,full,Labor Day
+XETRA,2030-12-24,full,Christmas Eve
+XETRA,2030-12-25,full,Christmas Day
+XETRA,2030-12-26,full,Boxing Day
+XETRA,2030-12-31,full,New Year's Eve
+XETRA,2031-01-01,full,New Year's Day
+XETRA,2031-04-11,full,Good Friday
+XETRA,2031-04-14,full,Easter Monday
+XETRA,2031-05-01,full,Labor Day
+XETRA,2031-12-24,full,Christmas Eve
+XETRA,2031-12-25,full,Christmas Day
+XETRA,2031-12-26,full,Boxing Day
+XETRA,2031-12-31,full,New Year's Eve
+XETRA,2032-01-01,full,New Year's Day
+XETRA,2032-03-26,full,Good Friday
+XETRA,2032-03-29,full,Easter Monday
+XETRA,2032-12-24,full,Christmas Eve
+XETRA,2032-12-31,full,New Year's Eve
+XETRA,2033-04-15,full,Good Friday
+XETRA,2033-04-18,full,Easter Monday
+XETRA,2033-12-26,full,Boxing Day

@@ -172,6 +172,17 @@ check("day page: TOPIX, breadth and contributions hang together", f_["date"] == 
 p_ = day_.facts(f_["dates"][-5], "t100")
 check("day page: an earlier day and another universe", p_["date"] == f_["dates"][-5] and p_["movers"]["n"] <= 100 and p_["movers"]["universe"] == "TOPIX 100", p_["movers"]["n"])
 
+from equitylab import events as ev_  # noqa: E402
+c_ = ev_.calendar("2027-01-01", "2027-12-31")
+sq_ = [x["date"][5:] for x in c_["events"] if x["cat"] == "deriv" and x["region"] == "JP" and x["title"].endswith("SQ")]
+check("calendar: 2027 SQ days and TSE holidays are those JPX publishes",
+      sq_ == "01-08 02-12 03-12 04-09 05-14 06-11 07-09 08-13 09-10 10-08 11-12 12-10".split()
+      and [d[5:] for d in sorted(c_["closed"])] == "01-01 01-11 02-11 02-23 03-22 04-29 05-03 05-04 05-05 07-19 08-11 09-20 09-23 10-11 11-03 11-23 12-31".split(), sq_)
+t_ = {x["title"]: x["date"] for x in c_["events"] if x["date"] < "2027-02-01"}
+check("calendar: rule, published and data rows together, in date order", t_.get("BOJ policy decision and Outlook Report") == "2027-01-22" and t_.get("TOPIX free-float review: trade at the close") == "2027-01-28"
+      and t_.get("Last day with rights (Jan)") == "2027-01-27" and [x["date"] for x in c_["events"]] == sorted(x["date"] for x in c_["events"])
+      and not any("constituent review" in x["title"] for x in c_["events"]) and all(x["url"] for x in c_["events"] if x["src"] == "file"), t_)
+
 # BloombergDB alone (the office): the same page and table without the archive, in a separate process
 import subprocess  # noqa: E402
 from equitylab import bbg  # noqa: E402

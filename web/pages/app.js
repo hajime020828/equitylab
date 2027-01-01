@@ -80,9 +80,10 @@ async function route() {
   const me = ++nav;
   const qs = new URLSearchParams(location.search), code = qs.get('code'), t = location.hash.slice(1);
   if (TABS.some(x => x[0] === t)) tab = t;
-  const scr = !code && qs.get('view') === 'screen', wall = !code && qs.get('view') === 'charts', dayv = !code && qs.get('view') === 'day', facv = !code && qs.get('view') === 'factors', datav = !code && qs.get('view') === 'data';
-  $('#nav-screen').classList.toggle('on', !!scr); $('#nav-charts').classList.toggle('on', !!wall); $('#nav-day').classList.toggle('on', !!dayv); $('#nav-factors').classList.toggle('on', !!facv); $('#nav-data').classList.toggle('on', !!datav); $('#nav-home').classList.toggle('on', !code && !scr && !wall && !dayv && !facv && !datav);
+  const scr = !code && qs.get('view') === 'screen', wall = !code && qs.get('view') === 'charts', dayv = !code && qs.get('view') === 'day', facv = !code && qs.get('view') === 'factors', datav = !code && qs.get('view') === 'data', calv = !code && qs.get('view') === 'cal';
+  $('#nav-screen').classList.toggle('on', !!scr); $('#nav-charts').classList.toggle('on', !!wall); $('#nav-day').classList.toggle('on', !!dayv); $('#nav-factors').classList.toggle('on', !!facv); $('#nav-data').classList.toggle('on', !!datav); $('#nav-cal').classList.toggle('on', !!calv); $('#nav-home').classList.toggle('on', !code && !scr && !wall && !dayv && !facv && !datav && !calv);
   if (dayv) { D = null; return dayPage(); }
+  if (calv) { D = null; return calPage(); }
   if (facv) { D = null; return factorPage(); }
   if (datav) { D = null; return dataPage(); }
   if (wall) { D = null; return chartWall(); }

@@ -185,3 +185,25 @@ table.xt td.xc.on { outline: 2px solid var(--accent); outline-offset: -2px; }
 .fb { display: inline-block; width: 70px; height: 7px; background: var(--line); border-radius: 2px; vertical-align: middle; overflow: hidden; } .fb i { display: block; height: 100%; background: var(--accent); }
 .dbg { display: grid; grid-template-columns: minmax(260px, 380px) minmax(0, 1fr); gap: 6px 18px; } .dbg > div { min-width: 0; } @media (max-width: 900px) { .dbg { grid-template-columns: 1fr; } }
 #dbk { background: var(--panel2); color: var(--text); border: 1px solid var(--line2); border-radius: 6px; padding: 2px 8px; font-size: 12px; }
+/* calendar (cal.js) */
+#cal .head { margin-bottom: 6px; } #cal .head h1 { font-size: 17px; } #cal .gctl { padding: 6px 9px; margin-bottom: 8px; }
+#cal .kpis { gap: 6px; margin-bottom: 8px; grid-template-columns: repeat(auto-fit, minmax(118px, 1fr)); } #cal .kpi { padding: 5px 9px; } #cal .kpi b { font-size: 15px; }
+#cal .card { padding: 7px 9px 8px; } #cal th, #cal td { padding: 2px 6px; font-size: 11.5px; } #cal .btn[disabled] { opacity: .4; cursor: default; }
+#cal .cym { min-width: 118px; text-align: center; font-size: 13.5px; } #cal .chips button i, .ce i { display: inline-block; width: 7px; height: 7px; border-radius: 2px; margin-right: 5px; flex: none; }
+.cv-policy { background: var(--c2); } .cv-econ { background: var(--c3); } .cv-deriv { background: var(--c4); } .cv-index { background: var(--accent); } .cv-corp { background: var(--c6); }
+.cv-earn { background: var(--c5); } .cv-holiday { background: var(--text3); } .cv-other { background: var(--line2); }
+.calg { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); align-items: start; } @media (max-width: 1100px) { .calg { grid-template-columns: minmax(0, 1fr); } }
+.calg > .card { grid-column: auto; } .cgrid { padding: 0 !important; overflow: hidden; }
+.cdow, .cbody { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)) repeat(2, minmax(0, .45fr)); }
+.cdow div { padding: 3px 7px; font-size: 10.5px; color: var(--text3); text-transform: uppercase; letter-spacing: .05em; border-bottom: 1px solid var(--line); }
+.cday { min-height: 104px; padding: 3px 5px 5px; border-right: 1px solid var(--line); border-bottom: 1px solid var(--line); cursor: pointer; min-width: 0; }
+.cday:nth-child(7n) { border-right: 0; } .cday:hover { background: var(--hover); } .cday.shut { background: var(--panel2); } .cday.out > * { opacity: .45; }
+.cday.sel { box-shadow: inset 0 0 0 2px var(--accent); } .cday.today .cn b { background: var(--accent); color: #fff; border-radius: 9px; padding: 0 6px; }
+.cn { display: flex; align-items: baseline; gap: 6px; margin-bottom: 2px; } .cn b { font-size: 12px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.cn span { font-size: 10.5px; color: var(--text3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce { display: flex; align-items: center; font-size: 11px; line-height: 1.5; color: var(--text2); min-width: 0; } .ce span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ce em { font-style: normal; font-variant-numeric: tabular-nums; color: var(--text3); margin-right: 5px; flex: none; } .ce.i3 { color: var(--text); font-weight: 600; } .ce.i1 { color: var(--text3); }
+.ce.more { color: var(--text3); padding-left: 12px; } .ce.earn em { color: var(--text2); font-weight: 600; }
+#cday h3 { margin-bottom: 4px; } .cdt td { vertical-align: top; padding: 4px 6px !important; } .cdt td.ctm { width: 52px; white-space: nowrap; } .cdt td.wrap { min-width: 0; }
+.cnote { font-size: 11px; margin-top: 1px; } .csrc { white-space: nowrap; margin-left: 4px; color: var(--text3); } .mono { font-variant-numeric: tabular-nums; }
+@media (max-width: 760px) { .cday { min-height: 58px; padding: 2px 3px; } .ce { display: inline-flex; } .ce span, .ce em, .ce.more, .cn span { display: none; } .ce i { margin-right: 2px; width: 6px; height: 6px; } }
